@@ -9,6 +9,7 @@ using Gamer.Api.Features.Games;
 using Gamer.Api.Features.Import;
 using Gamer.Api.Features.Library;
 using Gamer.Api.Features.Platforms;
+using Gamer.Api.Features.Sagas;
 using Gamer.Api.Features.Stats;
 using Gamer.Api.Features.Steam;
 using Gamer.Api.Features.Stores;
@@ -35,6 +36,7 @@ await using (AsyncServiceScope scope = app.Services.CreateAsyncScope())
     GamerDbContext startupDb = scope.ServiceProvider.GetRequiredService<GamerDbContext>();
     await startupDb.Database.MigrateAsync();
     await LibraryMaintenance.TidyAsync(startupDb, CancellationToken.None);
+    await SagaSeeder.SeedAsync(startupDb, CancellationToken.None);
 }
 
 app.UseExceptionHandler();
@@ -53,6 +55,7 @@ app.MapStoreEndpoints();
 app.MapSteamEndpoints();
 app.MapStatsEndpoints();
 app.MapFriendsEndpoints();
+app.MapSagaEndpoints();
 app.MapLibraryEndpoints();
 app.MapDealEndpoints();
 app.MapPromotionEndpoints();

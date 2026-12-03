@@ -17,6 +17,7 @@
                 <NavLink class="nav-item" href="" Match="NavLinkMatch.All"><Icon Name="dashboard" /> Painel</NavLink>
                 <NavLink class="nav-item" href="games"><Icon Name="games" /> Biblioteca</NavLink>
                 <NavLink class="nav-item" href="random"><Icon Name="dice" /> Sorteio</NavLink>
+                <NavLink class="nav-item" href="sagas"><Icon Name="library" /> Sagas</NavLink>
 
                 <span class="nav-group">Steam</span>
                 <NavLink class="nav-item" href="stats"><Icon Name="chart" /> Estatísticas</NavLink>
@@ -36,6 +37,8 @@
 
         <main class="main">@Body</main>
 
+        <PlayGuardDialog />
+
         <nav class="tabbar">
             <NavLink class="tab" href="" Match="NavLinkMatch.All"><Icon Name="dashboard" Size="22" /><span>Painel</span></NavLink>
             <NavLink class="tab" href="games"><Icon Name="games" Size="22" /><span>Biblioteca</span></NavLink>
@@ -54,6 +57,7 @@
                     </div>
                     <nav class="more-grid">
                         <NavLink class="more-item" href="random"><Icon Name="dice" Size="26" /><strong>Sorteio</strong><small>Deixa a sorte escolher</small></NavLink>
+                        <NavLink class="more-item" href="sagas"><Icon Name="library" Size="26" /><strong>Sagas</strong><small>Ordem para jogar</small></NavLink>
                         <NavLink class="more-item" href="friends"><Icon Name="users" Size="26" /><strong>Amigos</strong><small>O que andam a jogar</small></NavLink>
                         <NavLink class="more-item" href="settings"><Icon Name="settings" Size="26" /><strong>Definições</strong><small>Steam, lojas e sessão</small></NavLink>
                     </nav>
@@ -66,7 +70,7 @@
 @code {
     private static readonly string[] ShopRoutes = ["promotions", "stores", "deals", "wishlist", "steam", "cart"];
 
-    private static readonly string[] MoreRoutes = ["random", "friends", "settings"];
+    private static readonly string[] MoreRoutes = ["random", "sagas", "friends", "settings"];
 
     private bool _ready;
     private bool _moreOpen;

@@ -4,6 +4,7 @@ using Gamer.Contracts.Auth;
 using Gamer.Contracts.Deals;
 using Gamer.Contracts.Friends;
 using Gamer.Contracts.Games;
+using Gamer.Contracts.Sagas;
 using Gamer.Contracts.Library;
 using Gamer.Contracts.Stats;
 using Gamer.Contracts.Steam;
@@ -202,6 +203,9 @@ public class GamerApiClient(HttpClient http) : IGamerApi
 
     public Task<FriendsDto> GetFriendsAsync(bool refresh, CancellationToken cancellationToken) =>
         SendAsync<FriendsDto>(() => http.GetAsync($"api/friends?refresh={refresh}", cancellationToken), cancellationToken);
+
+    public async Task<IReadOnlyList<SagaDto>> GetSagasAsync(CancellationToken cancellationToken) =>
+        await SendAsync<List<SagaDto>>(() => http.GetAsync("api/sagas", cancellationToken), cancellationToken);
 
     public async Task<bool> PingAsync(CancellationToken cancellationToken)
     {

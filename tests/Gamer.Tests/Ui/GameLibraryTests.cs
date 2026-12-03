@@ -13,12 +13,37 @@ public class GameLibraryTests
 
     private readonly IGamerApi _api = Substitute.For<IGamerApi>();
     private readonly ToastService _toasts = new();
+    private readonly IPlayGuard _playGuard = Substitute.For<IPlayGuard>();
 
     private GameLibrary CreateLibrary()
     {
         _api.GetGamesAsync(Arg.Any<CancellationToken>()).Returns([Game(2, "Zelda"), Game(1, "Alone")]);
         _api.GetPlatformsAsync(Arg.Any<CancellationToken>()).Returns([new PlatformDto(1, "PS2", "PlayStation", PlatformFormat.Physical)]);
-        return new GameLibrary(_api, _toasts);
+        _playGuard.ConfirmAsync(Arg.Any<GameDto>(), Arg.Any<CancellationToken>()).Returns(true);
+        return new GameLibrary(_api, _toasts, _playGuard);
+    }
+
+    [Fact]
+    public async Task SetStatusAsync_GuardDeclines_DoesNotChangeStatus()
+    {
+        GameLibrary library = CreateLibrary();
+        _playGuard.ConfirmAsync(Arg.Any<GameDto>(), Arg.Any<CancellationToken>()).Returns(false);
+
+        bool changed = await library.SetStatusAsync(Game(1, "Alone"), GameStatus.Playing, CancellationToken.None);
+
+        changed.Should().BeFalse();
+        await _api.DidNotReceive().ChangeStatusAsync(Arg.Any<int>(), Arg.Any<GameStatus>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task SetStatusAsync_ToCompleted_SkipsTheGuard()
+    {
+        GameLibrary library = CreateLibrary();
+        _api.ChangeStatusAsync(1, GameStatus.Completed, Arg.Any<CancellationToken>()).Returns(Game(1, "Alone", GameStatus.Completed));
+
+        await library.SetStatusAsync(Game(1, "Alone"), GameStatus.Completed, CancellationToken.None);
+
+        await _playGuard.DidNotReceive().ConfirmAsync(Arg.Any<GameDto>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

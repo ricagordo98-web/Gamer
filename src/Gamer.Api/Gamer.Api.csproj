@@ -22,6 +22,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Features/Sagas/sagas.json" LogicalName="sagas.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Gamer.Contracts\Gamer.Contracts.csproj" />
   </ItemGroup>
 

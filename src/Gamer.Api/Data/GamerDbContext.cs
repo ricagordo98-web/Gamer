@@ -16,6 +16,8 @@ public class GamerDbContext(DbContextOptions<GamerDbContext> options) : DbContex
     public DbSet<Promotion> Promotions => Set<Promotion>();
     public DbSet<CartItem> CartItems => Set<CartItem>();
     public DbSet<SteamAppInfo> SteamAppInfos => Set<SteamAppInfo>();
+    public DbSet<Saga> Sagas => Set<Saga>();
+    public DbSet<SagaEntry> SagaEntries => Set<SagaEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -109,6 +111,20 @@ public class GamerDbContext(DbContextOptions<GamerDbContext> options) : DbContex
             info.Property(i => i.ReleaseDate).HasMaxLength(50);
             info.Property(i => i.Owners).HasMaxLength(100);
             info.Property(i => i.LowestPriceShop).HasMaxLength(100);
+        });
+
+        modelBuilder.Entity<Saga>(saga =>
+        {
+            saga.Property(s => s.Slug).HasMaxLength(100);
+            saga.Property(s => s.Name).HasMaxLength(200);
+            saga.HasIndex(s => s.Slug).IsUnique();
+            saga.HasMany(s => s.Entries).WithOne().HasForeignKey(e => e.SagaId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SagaEntry>(entry =>
+        {
+            entry.Property(e => e.Title).HasMaxLength(200);
+            entry.Property(e => e.Aliases).HasMaxLength(1000);
         });
 
         modelBuilder.Entity<CartItem>(item =>

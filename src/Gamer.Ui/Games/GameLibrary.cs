@@ -3,7 +3,7 @@ using Gamer.Ui.Services;
 
 namespace Gamer.Ui.Games;
 
-public class GameLibrary(IGamerApi api, ToastService toasts)
+public class GameLibrary(IGamerApi api, ToastService toasts, IPlayGuard playGuard)
 {
     private List<GameDto> _games = [];
 
@@ -64,6 +64,13 @@ public class GameLibrary(IGamerApi api, ToastService toasts)
 
     public async Task<bool> SaveAsync(int? id, GameRequest request, CancellationToken cancellationToken)
     {
+        GameDto? existing = id is null ? null : _games.FirstOrDefault(g => g.Id == id);
+        if (existing is not null && request.Status == GameStatus.Playing && existing.Status != GameStatus.Playing
+            && !await playGuard.ConfirmAsync(existing, cancellationToken))
+        {
+            return false;
+        }
+
         return await RunAsync(async () =>
         {
             if (id is null)
@@ -81,8 +88,15 @@ public class GameLibrary(IGamerApi api, ToastService toasts)
         });
     }
 
-    public Task<bool> SetStatusAsync(GameDto game, GameStatus status, CancellationToken cancellationToken) =>
-        RunAsync(async () => Replace(await api.ChangeStatusAsync(game.Id, status, cancellationToken)));
+    public async Task<bool> SetStatusAsync(GameDto game, GameStatus status, CancellationToken cancellationToken)
+    {
+        if (status == GameStatus.Playing && game.Status != GameStatus.Playing && !await playGuard.ConfirmAsync(game, cancellationToken))
+        {
+            return false;
+        }
+
+        return await RunAsync(async () => Replace(await api.ChangeStatusAsync(game.Id, status, cancellationToken)));
+    }
 
     public Task<bool> DeleteAsync(int id, CancellationToken cancellationToken) =>
         RunAsync(async () =>

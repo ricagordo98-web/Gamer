@@ -6,6 +6,7 @@ using Gamer.Api.Features.Auth;
 using Gamer.Api.Features.Deals;
 using Gamer.Api.Features.Deals.Bundles;
 using Gamer.Api.Features.Friends;
+using Gamer.Api.Features.Sagas;
 using Gamer.Api.Features.Games;
 using Gamer.Api.Features.Import;
 using Gamer.Api.Features.Library;
@@ -42,6 +43,7 @@ public static class ServiceCollectionExtensions
             [.. LauncherScanner.CreateAll(), new EmulatorScanner(provider.GetRequiredService<IServiceScopeFactory>()), new LaunchBoxScanner(provider.GetRequiredService<IServiceScopeFactory>())]);
         services.AddScoped<LibrarySourceService>();
         services.AddScoped<DuplicateService>();
+        services.AddScoped<SagaService>();
         services.AddHttpClient<ISteamClient, SteamClient>(client =>
         {
             client.BaseAddress = new Uri("https://api.steampowered.com/");

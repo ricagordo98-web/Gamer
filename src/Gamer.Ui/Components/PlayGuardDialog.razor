@@ -1,0 +1,54 @@
+@implements IDisposable
+@inject PlayGuard Guard
+@inject NavigationManager Navigation
+
+@if (Guard.Request is { } request)
+{
+    <div class="overlay" @onclick="() => Guard.Resolve(false)">
+        <div class="sheet" role="dialog" aria-modal="true" @onclick:stopPropagation="true">
+            <div class="sheet-header">
+                <h2>Antes de começares</h2>
+                <button type="button" class="icon-btn" @onclick="() => Guard.Resolve(false)" aria-label="Fechar"><Icon Name="x" /></button>
+            </div>
+
+            <div class="form">
+                @foreach (IGrouping<string, SagaWarning> saga in request.Warnings.GroupBy(w => w.SagaName))
+                {
+                    <p>
+                        <strong>@request.Game.Title</strong> faz parte da saga <strong>@saga.Key</strong>.
+                        @(saga.First().Dependency == SagaDependency.Required ? "Continua diretamente a história dos anteriores:" : "Convém jogar antes, para acompanhares a história:")
+                    </p>
+                    <ul class="guard-list">
+                        @foreach (SagaWarning warning in saga)
+                        {
+                            <li><b>@warning.Title</b> <span class="muted">@StateText(warning)</span></li>
+                        }
+                    </ul>
+                }
+
+                <div class="sheet-actions">
+                    <button type="button" class="btn" @onclick="OpenSagas">Ver a saga</button>
+                    <button type="button" class="btn btn-primary" @onclick="() => Guard.Resolve(true)">Jogar mesmo assim</button>
+                    <button type="button" class="btn" @onclick="() => Guard.Resolve(false)">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    protected override void OnInitialized() => Guard.Changed += OnChanged;
+
+    public void Dispose() => Guard.Changed -= OnChanged;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    private void OpenSagas()
+    {
+        Guard.Resolve(false);
+        Navigation.NavigateTo("sagas");
+    }
+
+    private static string StateText(SagaWarning warning) =>
+        !warning.Owned ? "não está na tua biblioteca" : warning.Playing ? "estás a jogar" : "ainda não terminaste";
+}

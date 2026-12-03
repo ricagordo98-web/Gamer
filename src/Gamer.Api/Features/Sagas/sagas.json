@@ -1,0 +1,188 @@
+[
+  {
+    "slug": "resident-evil", "name": "Resident Evil",
+    "entries": [
+      { "title": "Resident Evil", "aliases": ["Resident Evil 1", "Resident Evil HD Remaster", "Resident Evil Biohazard HD Remaster"], "dependency": "Independent" },
+      { "title": "Resident Evil 2", "aliases": ["Resident Evil 2 Remake"], "dependency": "Recommended" },
+      { "title": "Resident Evil 3", "aliases": ["Resident Evil 3 Nemesis", "Resident Evil 3 Remake"], "dependency": "Recommended" },
+      { "title": "Resident Evil 4", "aliases": ["Resident Evil 4 Remake", "Resident Evil 4 HD", "Resident Evil 4 Ultimate HD Edition"], "dependency": "Independent" },
+      { "title": "Resident Evil 5", "aliases": [], "dependency": "Recommended" },
+      { "title": "Resident Evil 6", "aliases": [], "dependency": "Recommended" },
+      { "title": "Resident Evil 7", "aliases": ["Resident Evil 7 Biohazard"], "dependency": "Independent" },
+      { "title": "Resident Evil Village", "aliases": ["Resident Evil 8", "Resident Evil 8 Village"], "dependency": "Required" }
+    ]
+  },
+  {
+    "slug": "mass-effect", "name": "Mass Effect",
+    "entries": [
+      { "title": "Mass Effect", "aliases": ["Mass Effect 1"], "dependency": "Independent" },
+      { "title": "Mass Effect 2", "aliases": [], "dependency": "Required" },
+      { "title": "Mass Effect 3", "aliases": [], "dependency": "Required" },
+      { "title": "Mass Effect Andromeda", "aliases": [], "dependency": "Independent" }
+    ]
+  },
+  {
+    "slug": "the-witcher", "name": "The Witcher",
+    "entries": [
+      { "title": "The Witcher", "aliases": ["The Witcher Enhanced Edition"], "dependency": "Independent" },
+      { "title": "The Witcher 2 Assassins of Kings", "aliases": ["The Witcher 2"], "dependency": "Recommended" },
+      { "title": "The Witcher 3 Wild Hunt", "aliases": ["The Witcher 3"], "dependency": "Recommended" }
+    ]
+  },
+  {
+    "slug": "uncharted", "name": "Uncharted",
+    "entries": [
+      { "title": "Uncharted Drake's Fortune", "aliases": ["Uncharted 1"], "dependency": "Independent" },
+      { "title": "Uncharted 2 Among Thieves", "aliases": ["Uncharted 2"], "dependency": "Recommended" },
+      { "title": "Uncharted 3 Drake's Deception", "aliases": ["Uncharted 3"], "dependency": "Recommended" },
+      { "title": "Uncharted 4 A Thief's End", "aliases": ["Uncharted 4"], "dependency": "Recommended" },
+      { "title": "Uncharted The Lost Legacy", "aliases": [], "dependency": "Recommended" }
+    ]
+  },
+  {
+    "slug": "the-last-of-us", "name": "The Last of Us",
+    "entries": [
+      { "title": "The Last of Us Part I", "aliases": ["The Last of Us", "The Last of Us Remastered"], "dependency": "Independent" },
+      { "title": "The Last of Us Part II", "aliases": ["The Last of Us Part II Remastered"], "dependency": "Required" }
+    ]
+  },
+  {
+    "slug": "metal-gear-solid", "name": "Metal Gear Solid",
+    "entries": [
+      { "title": "Metal Gear Solid", "aliases": ["Metal Gear Solid 1"], "dependency": "Independent" },
+      { "title": "Metal Gear Solid 2 Sons of Liberty", "aliases": ["Metal Gear Solid 2", "Metal Gear Solid 2 Substance"], "dependency": "Recommended" },
+      { "title": "Metal Gear Solid 3 Snake Eater", "aliases": ["Metal Gear Solid 3"], "dependency": "Independent" },
+      { "title": "Metal Gear Solid 4 Guns of the Patriots", "aliases": ["Metal Gear Solid 4"], "dependency": "Required" },
+      { "title": "Metal Gear Solid Peace Walker", "aliases": [], "dependency": "Recommended" },
+      { "title": "Metal Gear Solid V Ground Zeroes", "aliases": [], "dependency": "Recommended" },
+      { "title": "Metal Gear Solid V The Phantom Pain", "aliases": [], "dependency": "Required" }
+    ]
+  },
+  {
+    "slug": "assassins-creed-ezio", "name": "Assassin's Creed (Ezio e Desmond)",
+    "entries": [
+      { "title": "Assassin's Creed", "aliases": ["Assassin's Creed 1", "Assassin's Creed Director's Cut Edition"], "dependency": "Independent" },
+      { "title": "Assassin's Creed II", "aliases": ["Assassin's Creed 2"], "dependency": "Recommended" },
+      { "title": "Assassin's Creed Brotherhood", "aliases": [], "dependency": "Required" },
+      { "title": "Assassin's Creed Revelations", "aliases": [], "dependency": "Required" },
+      { "title": "Assassin's Creed III", "aliases": ["Assassin's Creed 3"], "dependency": "Recommended" }
+    ]
+  },
+  {
+    "slug": "gears-of-war", "name": "Gears of War",
+    "entries": [
+      { "title": "Gears of War", "aliases": ["Gears of War Ultimate Edition", "Gears of War 1"], "dependency": "Independent" },
+      { "title": "Gears of War 2", "aliases": [], "dependency": "Required" },
+      { "title": "Gears of War 3", "aliases": [], "dependency": "Required" }
+    ]
+  },
+  {
+    "slug": "halo", "name": "Halo",
+    "entries": [
+      { "title": "Halo Combat Evolved", "aliases": ["Halo Combat Evolved Anniversary", "Halo CE"], "dependency": "Independent" },
+      { "title": "Halo 2", "aliases": ["Halo 2 Anniversary"], "dependency": "Required" },
+      { "title": "Halo 3", "aliases": [], "dependency": "Required" },
+      { "title": "Halo 4", "aliases": [], "dependency": "Recommended" },
+      { "title": "Halo 5 Guardians", "aliases": ["Halo 5"], "dependency": "Recommended" }
+    ]
+  },
+  {
+    "slug": "marvels-spider-man", "name": "Marvel's Spider-Man",
+    "entries": [
+      { "title": "Marvel's Spider-Man", "aliases": ["Marvel's Spider-Man Remastered"], "dependency": "Independent" },
+      { "title": "Marvel's Spider-Man Miles Morales", "aliases": [], "dependency": "Recommended" },
+      { "title": "Marvel's Spider-Man 2", "aliases": [], "dependency": "Recommended" }
+    ]
+  },
+  {
+    "slug": "batman-arkham", "name": "Batman Arkham",
+    "entries": [
+      { "title": "Batman Arkham Asylum", "aliases": ["Batman Arkham Asylum Game of the Year Edition"], "dependency": "Independent" },
+      { "title": "Batman Arkham City", "aliases": ["Batman Arkham City Game of the Year Edition"], "dependency": "Recommended" },
+      { "title": "Batman Arkham Knight", "aliases": [], "dependency": "Recommended" }
+    ]
+  },
+  {
+    "slug": "dead-space", "name": "Dead Space",
+    "entries": [
+      { "title": "Dead Space", "aliases": ["Dead Space 1"], "dependency": "Independent" },
+      { "title": "Dead Space 2", "aliases": [], "dependency": "Recommended" },
+      { "title": "Dead Space 3", "aliases": [], "dependency": "Recommended" }
+    ]
+  },
+  {
+    "slug": "portal", "name": "Portal",
+    "entries": [
+      { "title": "Portal", "aliases": [], "dependency": "Independent" },
+      { "title": "Portal 2", "aliases": [], "dependency": "Recommended" }
+    ]
+  },
+  {
+    "slug": "half-life", "name": "Half-Life",
+    "entries": [
+      { "title": "Half-Life", "aliases": [], "dependency": "Independent" },
+      { "title": "Half-Life 2", "aliases": [], "dependency": "Independent" },
+      { "title": "Half-Life 2 Episode One", "aliases": [], "dependency": "Required" },
+      { "title": "Half-Life 2 Episode Two", "aliases": [], "dependency": "Required" },
+      { "title": "Half-Life Alyx", "aliases": [], "dependency": "Recommended" }
+    ]
+  },
+  {
+    "slug": "metro", "name": "Metro",
+    "entries": [
+      { "title": "Metro 2033", "aliases": ["Metro 2033 Redux"], "dependency": "Independent" },
+      { "title": "Metro Last Light", "aliases": ["Metro Last Light Redux"], "dependency": "Recommended" },
+      { "title": "Metro Exodus", "aliases": [], "dependency": "Recommended" }
+    ]
+  },
+  {
+    "slug": "max-payne", "name": "Max Payne",
+    "entries": [
+      { "title": "Max Payne", "aliases": ["Max Payne 1"], "dependency": "Independent" },
+      { "title": "Max Payne 2 The Fall of Max Payne", "aliases": ["Max Payne 2"], "dependency": "Recommended" }
+    ]
+  },
+  {
+    "slug": "dishonored", "name": "Dishonored",
+    "entries": [
+      { "title": "Dishonored", "aliases": ["Dishonored Definitive Edition"], "dependency": "Independent" },
+      { "title": "Dishonored 2", "aliases": [], "dependency": "Recommended" },
+      { "title": "Dishonored Death of the Outsider", "aliases": [], "dependency": "Required" }
+    ]
+  },
+  {
+    "slug": "wolfenstein", "name": "Wolfenstein (Nova Ordem)",
+    "entries": [
+      { "title": "Wolfenstein The New Order", "aliases": [], "dependency": "Independent" },
+      { "title": "Wolfenstein II The New Colossus", "aliases": ["Wolfenstein 2 The New Colossus"], "dependency": "Required" }
+    ]
+  },
+  {
+    "slug": "star-wars-jedi", "name": "Star Wars Jedi",
+    "entries": [
+      { "title": "Star Wars Jedi Fallen Order", "aliases": [], "dependency": "Independent" },
+      { "title": "Star Wars Jedi Survivor", "aliases": [], "dependency": "Required" }
+    ]
+  },
+  {
+    "slug": "horizon", "name": "Horizon",
+    "entries": [
+      { "title": "Horizon Zero Dawn", "aliases": ["Horizon Zero Dawn Complete Edition", "Horizon Zero Dawn Remastered"], "dependency": "Independent" },
+      { "title": "Horizon Forbidden West", "aliases": ["Horizon Forbidden West Complete Edition"], "dependency": "Required" }
+    ]
+  },
+  {
+    "slug": "alan-wake", "name": "Alan Wake",
+    "entries": [
+      { "title": "Alan Wake", "aliases": ["Alan Wake Remastered"], "dependency": "Independent" },
+      { "title": "Alan Wake 2", "aliases": [], "dependency": "Required" }
+    ]
+  },
+  {
+    "slug": "the-evil-within", "name": "The Evil Within",
+    "entries": [
+      { "title": "The Evil Within", "aliases": [], "dependency": "Independent" },
+      { "title": "The Evil Within 2", "aliases": [], "dependency": "Recommended" }
+    ]
+  }
+]

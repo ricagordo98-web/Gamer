@@ -15,6 +15,8 @@ public static class GamerUiServiceCollectionExtensions
         services.AddSingleton<ServerSettings>();
         services.AddSingleton<AuthSession>();
         services.AddSingleton<ToastService>();
+        services.AddSingleton<PlayGuard>();
+        services.AddSingleton<IPlayGuard>(provider => provider.GetRequiredService<PlayGuard>());
         services.AddSingleton<GameLibrary>();
         services.AddScoped<ThemeService>();
         services.AddScoped<StorePreferences>();

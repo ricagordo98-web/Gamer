@@ -2,6 +2,7 @@
 using Gamer.Contracts.Deals;
 using Gamer.Contracts.Friends;
 using Gamer.Contracts.Games;
+using Gamer.Contracts.Sagas;
 using Gamer.Contracts.Library;
 using Gamer.Contracts.Stats;
 using Gamer.Contracts.Steam;
@@ -54,5 +55,6 @@ public interface IGamerApi
     Task<EnrichmentStatusDto> StartEnrichmentAsync(CancellationToken cancellationToken);
     Task<EnrichmentStatusDto> GetEnrichmentStatusAsync(CancellationToken cancellationToken);
     Task<FriendsDto> GetFriendsAsync(bool refresh, CancellationToken cancellationToken);
+    Task<IReadOnlyList<SagaDto>> GetSagasAsync(CancellationToken cancellationToken);
     Task<bool> PingAsync(CancellationToken cancellationToken);
 }
