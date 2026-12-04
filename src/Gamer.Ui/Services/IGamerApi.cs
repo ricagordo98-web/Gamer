@@ -6,6 +6,7 @@ using Gamer.Contracts.Sagas;
 using Gamer.Contracts.Library;
 using Gamer.Contracts.Stats;
 using Gamer.Contracts.Steam;
+using Gamer.Contracts.Suggestions;
 
 namespace Gamer.Ui.Services;
 
@@ -56,5 +57,6 @@ public interface IGamerApi
     Task<EnrichmentStatusDto> GetEnrichmentStatusAsync(CancellationToken cancellationToken);
     Task<FriendsDto> GetFriendsAsync(bool refresh, CancellationToken cancellationToken);
     Task<IReadOnlyList<SagaDto>> GetSagasAsync(CancellationToken cancellationToken);
+    Task<IReadOnlyList<SuggestionDto>> GetSuggestionsAsync(CancellationToken cancellationToken);
     Task<bool> PingAsync(CancellationToken cancellationToken);
 }

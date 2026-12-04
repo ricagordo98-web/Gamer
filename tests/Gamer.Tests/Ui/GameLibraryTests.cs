@@ -19,7 +19,7 @@ public class GameLibraryTests
     {
         _api.GetGamesAsync(Arg.Any<CancellationToken>()).Returns([Game(2, "Zelda"), Game(1, "Alone")]);
         _api.GetPlatformsAsync(Arg.Any<CancellationToken>()).Returns([new PlatformDto(1, "PS2", "PlayStation", PlatformFormat.Physical)]);
-        _playGuard.ConfirmAsync(Arg.Any<GameDto>(), Arg.Any<CancellationToken>()).Returns(true);
+        _playGuard.ConfirmAsync(Arg.Any<GameDto>(), Arg.Any<IReadOnlyList<GameDto>>(), Arg.Any<CancellationToken>()).Returns(true);
         return new GameLibrary(_api, _toasts, _playGuard);
     }
 
@@ -27,7 +27,7 @@ public class GameLibraryTests
     public async Task SetStatusAsync_GuardDeclines_DoesNotChangeStatus()
     {
         GameLibrary library = CreateLibrary();
-        _playGuard.ConfirmAsync(Arg.Any<GameDto>(), Arg.Any<CancellationToken>()).Returns(false);
+        _playGuard.ConfirmAsync(Arg.Any<GameDto>(), Arg.Any<IReadOnlyList<GameDto>>(), Arg.Any<CancellationToken>()).Returns(false);
 
         bool changed = await library.SetStatusAsync(Game(1, "Alone"), GameStatus.Playing, CancellationToken.None);
 
@@ -43,7 +43,7 @@ public class GameLibraryTests
 
         await library.SetStatusAsync(Game(1, "Alone"), GameStatus.Completed, CancellationToken.None);
 
-        await _playGuard.DidNotReceive().ConfirmAsync(Arg.Any<GameDto>(), Arg.Any<CancellationToken>());
+        await _playGuard.DidNotReceive().ConfirmAsync(Arg.Any<GameDto>(), Arg.Any<IReadOnlyList<GameDto>>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

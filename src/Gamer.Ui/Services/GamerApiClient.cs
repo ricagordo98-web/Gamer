@@ -8,6 +8,7 @@ using Gamer.Contracts.Sagas;
 using Gamer.Contracts.Library;
 using Gamer.Contracts.Stats;
 using Gamer.Contracts.Steam;
+using Gamer.Contracts.Suggestions;
 
 namespace Gamer.Ui.Services;
 
@@ -206,6 +207,9 @@ public class GamerApiClient(HttpClient http) : IGamerApi
 
     public async Task<IReadOnlyList<SagaDto>> GetSagasAsync(CancellationToken cancellationToken) =>
         await SendAsync<List<SagaDto>>(() => http.GetAsync("api/sagas", cancellationToken), cancellationToken);
+
+    public async Task<IReadOnlyList<SuggestionDto>> GetSuggestionsAsync(CancellationToken cancellationToken) =>
+        await SendAsync<List<SuggestionDto>>(() => http.GetAsync("api/suggestions", cancellationToken), cancellationToken);
 
     public async Task<bool> PingAsync(CancellationToken cancellationToken)
     {

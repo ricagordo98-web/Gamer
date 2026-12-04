@@ -5,12 +5,12 @@ namespace Gamer.Ui.Games;
 
 public interface IPlayGuard
 {
-    Task<bool> ConfirmAsync(GameDto game, CancellationToken cancellationToken);
+    Task<bool> ConfirmAsync(GameDto game, IReadOnlyList<GameDto> playing, CancellationToken cancellationToken);
 }
 
-public record PlayGuardRequest(GameDto Game, IReadOnlyList<SagaWarning> Warnings);
+public record PlayGuardRequest(GameDto Game, IReadOnlyList<SagaWarning> Warnings, IReadOnlyList<GameDto> OverLimit, int Limit);
 
-public class PlayGuard(IGamerApi api) : IPlayGuard
+public class PlayGuard(IGamerApi api, PlayPreferences preferences) : IPlayGuard
 {
     private TaskCompletionSource<bool>? _pending;
 
@@ -18,8 +18,13 @@ public class PlayGuard(IGamerApi api) : IPlayGuard
 
     public event Action? Changed;
 
-    public async Task<bool> ConfirmAsync(GameDto game, CancellationToken cancellationToken)
+    public async Task<bool> ConfirmAsync(GameDto game, IReadOnlyList<GameDto> playing, CancellationToken cancellationToken)
     {
+        await preferences.EnsureLoadedAsync();
+        int limit = preferences.MaxPlaying;
+        List<GameDto> others = [.. playing.Where(g => g.Id != game.Id)];
+        IReadOnlyList<GameDto> overLimit = limit > 0 && others.Count >= limit ? others : [];
+
         IReadOnlyList<SagaWarning> warnings;
         try
         {
@@ -27,10 +32,10 @@ public class PlayGuard(IGamerApi api) : IPlayGuard
         }
         catch (ApiException)
         {
-            return true;
+            warnings = [];
         }
 
-        if (warnings.Count == 0)
+        if (warnings.Count == 0 && overLimit.Count == 0)
         {
             return true;
         }
@@ -41,7 +46,7 @@ public class PlayGuard(IGamerApi api) : IPlayGuard
         }
 
         _pending = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Request = new PlayGuardRequest(game, warnings);
+        Request = new PlayGuardRequest(game, warnings, overLimit, limit);
         Changed?.Invoke();
         return await _pending.Task;
     }

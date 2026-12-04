@@ -6,6 +6,7 @@
 @inject ToastService Toasts
 @inject ThemeService Theme
 @inject StorePreferences Preferences
+@inject PlayPreferences PlayPrefs
 
 <header class="page-header"><h1>Definições</h1></header>
 
@@ -30,6 +31,12 @@
         <input type="checkbox" checked="@Preferences.HideOwned" @onchange="OnHideOwnedChanged" />
         <strong>Não mostrar jogos que já tenho</strong>
     </label>
+</section>
+
+<section class="card form">
+    <h3>Foco</h3>
+    <p class="muted">Quantos jogos queres ter "a jogar" ao mesmo tempo (0 = sem limite). Ao passares do limite a app avisa-te, mas deixa-te continuar. Fica guardado neste dispositivo.</p>
+    <input class="input" type="number" min="0" max="@PlayPreferences.MaxAllowed" value="@PlayPrefs.MaxPlaying" @onchange="OnMaxPlayingChanged" />
 </section>
 
 <section class="card form">
@@ -123,10 +130,14 @@
         public bool IsEnabled { get; set; } = store.IsEnabled;
     }
 
+    private Task OnMaxPlayingChanged(ChangeEventArgs args) =>
+        PlayPrefs.SetMaxPlayingAsync(int.TryParse(args.Value?.ToString(), out int value) ? value : PlayPreferences.DefaultMaxPlaying);
+
     private Task OnHideOwnedChanged(ChangeEventArgs args) => Preferences.SetHideOwnedAsync(args.Value is true);
 
     protected override async Task OnInitializedAsync()
     {
+        await PlayPrefs.EnsureLoadedAsync();
         await Preferences.EnsureLoadedAsync();
         _serverUrl = await Server.GetBaseUrlAsync();
         try

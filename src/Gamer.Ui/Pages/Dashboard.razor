@@ -1,6 +1,7 @@
 ﻿@page "/"
 @implements IDisposable
 @inject GameLibrary Library
+@inject IGamerApi Api
 
 <header class="page-header">
     <h1>Painel</h1>
@@ -42,6 +43,31 @@ else
         <a class="quick" href="promotions"><Icon Name="store" Size="26" /><div><strong>Loja</strong><span>Promoções, bundles e carrinho.</span></div></a>
     </section>
 
+    @if (_suggestions.Count > 0)
+    {
+        <h3 class="section-title">O que jogar a seguir</h3>
+        <section class="suggest-list">
+            @foreach (SuggestionDto suggestion in _suggestions)
+            {
+                <div class="card suggest">
+                    <div class="suggest-head">
+                        <div>
+                            <strong>@suggestion.Title</strong>
+                            <span class="muted">@suggestion.PlatformName</span>
+                        </div>
+                        <button class="btn btn-primary" @onclick="() => StartAsync(suggestion)"><Icon Name="play" Size="16" /> Começar</button>
+                    </div>
+                    <ul class="suggest-reasons">
+                        @foreach (string reason in suggestion.Reasons)
+                        {
+                            <li>@reason</li>
+                        }
+                    </ul>
+                </div>
+            }
+        </section>
+    }
+
     @if (Library.Games.Any(g => g.Status == GameStatus.Playing))
     {
         <h3 class="section-title">A jogar agora</h3>
@@ -71,16 +97,39 @@ else
 
 @code {
     private GameDto? _editing;
+    private IReadOnlyList<SuggestionDto> _suggestions = [];
 
     protected override async Task OnInitializedAsync()
     {
         Library.Changed += OnLibraryChanged;
         await Library.EnsureLoadedAsync(CancellationToken.None);
+        await LoadSuggestionsAsync();
     }
 
     public void Dispose() => Library.Changed -= OnLibraryChanged;
 
     private void OnLibraryChanged() => InvokeAsync(StateHasChanged);
+
+    private async Task LoadSuggestionsAsync()
+    {
+        try
+        {
+            _suggestions = await Api.GetSuggestionsAsync(CancellationToken.None);
+        }
+        catch (ApiException)
+        {
+            _suggestions = [];
+        }
+    }
+
+    private async Task StartAsync(SuggestionDto suggestion)
+    {
+        GameDto? game = Library.Games.FirstOrDefault(g => g.Id == suggestion.GameId);
+        if (game is not null && await Library.SetStatusAsync(game, GameStatus.Playing, CancellationToken.None))
+        {
+            await LoadSuggestionsAsync();
+        }
+    }
 
     private Task AdvanceAsync(GameDto game) => Library.SetStatusAsync(game, game.Status.Next(), CancellationToken.None);
 }

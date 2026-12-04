@@ -66,7 +66,7 @@ public class GameLibrary(IGamerApi api, ToastService toasts, IPlayGuard playGuar
     {
         GameDto? existing = id is null ? null : _games.FirstOrDefault(g => g.Id == id);
         if (existing is not null && request.Status == GameStatus.Playing && existing.Status != GameStatus.Playing
-            && !await playGuard.ConfirmAsync(existing, cancellationToken))
+            && !await playGuard.ConfirmAsync(existing, PlayingGames(), cancellationToken))
         {
             return false;
         }
@@ -90,7 +90,7 @@ public class GameLibrary(IGamerApi api, ToastService toasts, IPlayGuard playGuar
 
     public async Task<bool> SetStatusAsync(GameDto game, GameStatus status, CancellationToken cancellationToken)
     {
-        if (status == GameStatus.Playing && game.Status != GameStatus.Playing && !await playGuard.ConfirmAsync(game, cancellationToken))
+        if (status == GameStatus.Playing && game.Status != GameStatus.Playing && !await playGuard.ConfirmAsync(game, PlayingGames(), cancellationToken))
         {
             return false;
         }
@@ -120,6 +120,8 @@ public class GameLibrary(IGamerApi api, ToastService toasts, IPlayGuard playGuar
             return false;
         }
     }
+
+    private List<GameDto> PlayingGames() => [.. _games.Where(g => g.Status == GameStatus.Playing)];
 
     private void Replace(GameDto updated)
     {

@@ -12,6 +12,14 @@
             </div>
 
             <div class="form">
+                @if (request.OverLimit.Count > 0)
+                {
+                    <p>
+                        Já tens <strong>@request.OverLimit.Count @(request.OverLimit.Count == 1 ? "jogo" : "jogos")</strong> a jogar (o teu limite é @request.Limit):
+                        @string.Join(", ", request.OverLimit.Select(g => g.Title)). Convém terminar ou pôr um deles em backlog primeiro.
+                    </p>
+                }
+
                 @foreach (IGrouping<string, SagaWarning> saga in request.Warnings.GroupBy(w => w.SagaName))
                 {
                     <p>
@@ -27,7 +35,11 @@
                 }
 
                 <div class="sheet-actions">
-                    <button type="button" class="btn" @onclick="OpenSagas">Ver a saga</button>
+                    @if (request.Warnings.Count > 0)
+                    {
+                        <button type="button" class="btn" @onclick="OpenSagas">Ver a saga</button>
+                    }
+
                     <button type="button" class="btn btn-primary" @onclick="() => Guard.Resolve(true)">Jogar mesmo assim</button>
                     <button type="button" class="btn" @onclick="() => Guard.Resolve(false)">Cancelar</button>
                 </div>
