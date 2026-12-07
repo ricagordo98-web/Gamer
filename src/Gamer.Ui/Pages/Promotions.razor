@@ -40,11 +40,16 @@
     <div class="filter-block">
         <span class="filter-label">Ordenar por</span>
         <select class="input" @bind="_sort" @bind:after="ApplyAsync">
+            <option value="@PromotionSort.Random">Variadas (aleatório)</option>
             <option value="@PromotionSort.Discount">Maior desconto (%)</option>
             <option value="@PromotionSort.Saving">Maior poupança (€)</option>
             <option value="@PromotionSort.Price">Preço mais baixo</option>
             <option value="@PromotionSort.Name">Nome (A–Z)</option>
         </select>
+        @if (_sort == PromotionSort.Random)
+        {
+            <button type="button" class="btn" @onclick="ShuffleAsync">Baralhar de novo</button>
+        }
     </div>
 
     <div class="filter-block">
@@ -132,7 +137,8 @@ else
     private PromotionPageDto _page = new([], 0, [], null);
     private readonly HashSet<string> _stores = [];
     private string _search = string.Empty;
-    private string _sort = PromotionSort.Discount;
+    private string _sort = PromotionSort.Random;
+    private int _seed = System.Random.Shared.Next(1, int.MaxValue);
     private int _minDiscount;
     private int _maxPrice;
     private bool _onlyWishlist;
@@ -162,7 +168,7 @@ else
 
     private int ActiveFilters => new[]
     {
-        _minDiscount > 0, _maxPrice > 0, _sort != PromotionSort.Discount, _onlyWishlist, _hideOwned, !_hideExtras, _multiStore,
+        _minDiscount > 0, _maxPrice > 0, _sort != PromotionSort.Random, _onlyWishlist, _hideOwned, !_hideExtras, _multiStore,
     }.Count(active => active);
 
     private string FiltersLabel => ActiveFilters > 0 ? $"Filtros ({ActiveFilters})" : "Filtros";
@@ -181,7 +187,8 @@ else
         _multiStore,
         _sort,
         skip,
-        PageSize);
+        PageSize,
+        _seed);
 
     private async Task LoadAsync(bool showSpinner)
     {
@@ -226,6 +233,12 @@ else
     }
 
     private Task ApplyAsync() => LoadAsync(false);
+
+    private Task ShuffleAsync()
+    {
+        _seed = System.Random.Shared.Next(1, int.MaxValue);
+        return ApplyAsync();
+    }
 
     private Task ClearStoresAsync()
     {

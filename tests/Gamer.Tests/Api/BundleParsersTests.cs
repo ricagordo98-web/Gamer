@@ -7,34 +7,28 @@ namespace Gamer.Tests.Api;
 
 public sealed class BundleParsersTests
 {
-    private const string HumbleListingHtml = """
-        <html><script id="landingPage-json-data" type="application/json">
-        {"data":{"games":{"mosaic":[{"products":[
-          {"category":"bundle","tile_name":"Double Fine Bundle","product_url":"/games/double-fine","high_res_tile_image":"https://img/big.jpg","short_marketing_blurb":"Psychic fun","end_date|datetime":"2026-11-12T05:00:00"},
-          {"category":"storefront","tile_name":"Not a bundle","product_url":"/store/x"},
-          {"category":"bundle","tile_name":"Double Fine Bundle","product_url":"/games/double-fine"}
-        ]}]}}}
-        </script></html>
-        """;
+    private static readonly string HumbleListingHtml = Flight("""
+        1f:["$","$L1",null,{"feedItems":[
+          {"relationTo":"algolia-hit","value":{"url":"/games/double-fine","title":"Double Fine Bundle","thumbnail":"https://img/big.jpg","headline":"Psychic fun","endDate":"2026-11-12T05:00:00.000Z","category":"games"}},
+          {"relationTo":"algolia-hit","value":{"url":"/books/python","title":"Python Books","category":"books"}},
+          {"relationTo":"algolia-hit","value":{"url":"/games/double-fine","title":"Double Fine Bundle","category":"games"}}
+        ],"layout":"grid"}]
+        """);
 
-    private const string HumbleBundleHtml = """
-        <html><script id="webpack-bundle-page-data" type="application/json">
-        {"bundleData":{
-          "basic_data":{"currency":"EUR"},
-          "tier_order":["bt8","initial"],
-          "tier_pricing_data":{
-            "initial":{"price|money":{"currency":"EUR","amount":5.49}},
-            "bt8":{"price|money":{"currency":"EUR","amount":8.79}}},
-          "tier_display_data":{
-            "initial":{"tier_item_machine_names":["stacking","devs"]},
-            "bt8":{"tier_item_machine_names":["psychonauts","stacking","devs"]}},
-          "tier_item_data":{
-            "stacking":{"human_name":"Stacking","item_content_type":"game","msrp_price|money":{"amount":9.99},"resolved_paths":{"featured_image":"https://img/stacking.png"}},
-            "psychonauts":{"human_name":"Psychonauts","item_content_type":"game","msrp_price|money":{"amount":14.99},"resolved_paths":{"featured_image":"https://img/psy.png"}},
-            "devs":{"human_name":"Day of the Devs","item_content_type":null}}
-        }}
-        </script></html>
-        """;
+    private static readonly string HumbleBundleHtml = Flight("""
+        2a:{"bundlePage":{"slug":"df","tiers":[
+          {"id":"1","price":{"amount":5.49,"currencyCode":"EUR"},"bundleItems":[
+            {"key":"stacking","title":"Stacking","bundleType":"games","msrp":{"amount":9.99},"thumbnailImageUrl":"https://img/stacking.png"},
+            {"key":"devs","title":"Day of the Devs","bundleType":"software"}]},
+          {"id":"2","price":{"amount":8.79,"currencyCode":"EUR"},"bundleItems":[
+            {"key":"psychonauts","title":"Psychonauts","bundleType":"games","msrp":{"amount":14.99},"thumbnailImageUrl":"https://img/psy.png"},
+            "$e:props:children:0:props:children:props:bundlePage:tiers:0:bundleItems:0",
+            "$e:props:children:0:props:children:props:bundlePage:tiers:0:bundleItems:1"]}
+        ]}}
+        """);
+
+    private static string Flight(string json) =>
+        $"<html><script>self.__next_f.push([1,{System.Text.Json.JsonSerializer.Serialize(json)}])</script></html>";
 
     private const string FanaticalJson = """
         {"pickandmix":[
@@ -54,6 +48,7 @@ public sealed class BundleParsersTests
         listing.Url.Should().Be("https://www.humblebundle.com/games/double-fine");
         listing.ImageUrl.Should().Be("https://img/big.jpg");
         listing.EndsAt.Should().Be(new DateTimeOffset(2026, 11, 12, 5, 0, 0, TimeSpan.Zero));
+        listing.Blurb.Should().Be("Psychic fun");
     }
 
     [Fact]

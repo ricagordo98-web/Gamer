@@ -14,12 +14,10 @@ public static class ScraperCatalog
 
     private const string CoverPrefix = "Product cover for ";
 
-    private static readonly string[] GamesplanetCategories = ["action", "arcade_indie", "strategy", "rpg", "simulation", "adventure"];
-
-    // Humble's own JSON search (20 per page, 0-based, ~15k games); the HTML store only ever exposes a handful of pages.
-    private static string HumbleApi(Store store, string? search, string filter, int page) =>
-        $"{store.BaseUrl}store/api/search?sort=bestselling&filter={filter}&request=1&page={page - 1}"
-        + (string.IsNullOrWhiteSpace(search) ? string.Empty : $"&search={Uri.EscapeDataString(search)}");
+    // Gamesplanet and Green Man Gaming sit behind bot protection (Cloudflare / Fastly challenges) that automated browsers cannot pass,
+    // so their prices come from CheapShark's public deals API instead (store ids as listed by CheapShark).
+    private const int CheapSharkGamesplanet = 27;
+    private const int CheapSharkGreenManGaming = 3;
 
     public static IReadOnlyList<IStoreScraper> Create(IPageFetcher http, IPageFetcher browser)
     {
@@ -27,17 +25,16 @@ public static class ScraperCatalog
         IReadOnlyList<IPageFetcher> browserOnly = [browser];
 
         IOfferParser steamSearch = new SteamSearchParser();
-        IOfferParser humble = new HumbleSearchParser();
+        IOfferParser humble = new HumbleStoreParser();
         HtmlOfferParser fanatical = new(
             new HtmlSelectors(
                 ".HitCardContainer", "img[alt]", ".card-price", ".was-price",
                 "a.hitCardStripe__content__purchase__price", ".product-cover-container img", ".card-saving", ".CountdownTimer"),
             name => name.StartsWith(CoverPrefix, StringComparison.OrdinalIgnoreCase) ? name[CoverPrefix.Length..] : name);
-        HtmlOfferParser gamesplanet = new(new HtmlSelectors(
-            ".game_list, .game_list_small", "h4 a", ".price_current", ".price_base", "h4 a", "img", ".price_saving"));
         HtmlOfferParser instantGaming = new(new HtmlSelectors(
             ".item", ".title", ".price", ".retail-price", "a.cover", "a.cover img", ".discount"));
-        IOfferParser greenManGaming = new GreenManGamingParser();
+        IOfferParser cheapShark = new CheapSharkParser();
+        IReadOnlyList<IPageFetcher> httpOnly = [http];
 
         return
         [
@@ -49,10 +46,10 @@ public static class ScraperCatalog
                 httpFirst),
             new FetchingScraper(HumbleBundle,
                 new ScraperPages(
-                    (store, query) => HumbleApi(store, query, "all", 1),
-                    store => HumbleApi(store, null, "onsale", 1),
-                    humble, humble, null,
-                    (store, page) => HumbleApi(store, null, "all", page)),
+                    (store, query) => $"{store.BaseUrl}search?query={Uri.EscapeDataString(query)}",
+                    store => $"{store.BaseUrl}store?sort=bestselling",
+                    humble, humble, HumbleStoreParser.CardSelector,
+                    (store, _) => $"{store.BaseUrl}store?sort=bestselling"),
                 browserOnly),
             new FetchingScraper(Fanatical,
                 new ScraperPages(
@@ -61,20 +58,8 @@ public static class ScraperCatalog
                     fanatical, fanatical, ".HitCardContainer",
                     (store, page) => $"{store.BaseUrl}en/search?page={page}"),
                 browserOnly),
-            new FetchingScraper(Gamesplanet,
-                new ScraperPages(
-                    (store, query) => $"{store.BaseUrl}search?query={Uri.EscapeDataString(query)}",
-                    store => $"{store.BaseUrl}games/offers",
-                    gamesplanet, gamesplanet, ".game_list",
-                    (store, page) => $"{store.BaseUrl}games/{GamesplanetCategories[(page - 1) % GamesplanetCategories.Length]}?page={(page - 1) / GamesplanetCategories.Length + 1}"),
-                httpFirst),
-            new FetchingScraper(GreenManGaming,
-                new ScraperPages(
-                    (store, query) => $"{store.BaseUrl}search?query={Uri.EscapeDataString(query)}",
-                    store => $"{store.BaseUrl}search?sort=discount&onsale=true",
-                    greenManGaming, greenManGaming, GreenManGamingParser.ItemSelector,
-                    (store, _) => $"{store.BaseUrl}search"),
-                browserOnly),
+            CheapSharkScraper(Gamesplanet, CheapSharkGamesplanet, cheapShark, httpOnly),
+            CheapSharkScraper(GreenManGaming, CheapSharkGreenManGaming, cheapShark, httpOnly),
             new FetchingScraper(InstantGaming,
                 new ScraperPages(
                     (store, query) => $"{store.BaseUrl}pt/pesquisar/?q={Uri.EscapeDataString(query)}",
@@ -84,4 +69,13 @@ public static class ScraperCatalog
                 browserOnly),
         ];
     }
+
+    private static FetchingScraper CheapSharkScraper(string storeName, int storeId, IOfferParser parser, IReadOnlyList<IPageFetcher> fetchers) =>
+        new(storeName,
+            new ScraperPages(
+                (_, query) => CheapSharkParser.DealsUrl(storeId, query, false, 0),
+                _ => CheapSharkParser.DealsUrl(storeId, null, true, 0),
+                parser, parser, null,
+                (_, page) => CheapSharkParser.DealsUrl(storeId, null, false, page - 1)),
+            fetchers);
 }

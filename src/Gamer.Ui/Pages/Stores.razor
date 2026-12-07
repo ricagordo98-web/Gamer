@@ -53,6 +53,11 @@ else
 
     <div class="chips toggles">
         <button class="chip @(_onlySale ? "on" : string.Empty)" @onclick="() => ToggleAsync(() => _onlySale = !_onlySale)">Só em promoção @(_page.OnSale > 0 ? $"({_page.OnSale})" : string.Empty)</button>
+        <button class="chip @(_shuffled ? "on" : string.Empty)" @onclick="() => ToggleAsync(() => { _shuffled = !_shuffled; _seed = System.Random.Shared.Next(1, int.MaxValue); })">Variadas</button>
+        @if (_shuffled)
+        {
+            <button class="chip" @onclick="() => ToggleAsync(() => _seed = System.Random.Shared.Next(1, int.MaxValue))">Baralhar</button>
+        }
         <button class="chip @(_hideOwned ? "on" : string.Empty)" @onclick="() => ToggleAsync(() => _hideOwned = !_hideOwned)">Esconder os que já tenho</button>
         <button class="chip @(_hideExtras ? "on" : string.Empty)" @onclick="() => ToggleAsync(() => _hideExtras = !_hideExtras)">Esconder DLC e extras</button>
     </div>
@@ -108,6 +113,8 @@ else
     private string? _store;
     private string _search = string.Empty;
     private bool _onlySale;
+    private bool _shuffled;
+    private int _seed = System.Random.Shared.Next(1, int.MaxValue);
     private bool _hideOwned;
     private bool _hideExtras = true;
     private string? _error;
@@ -117,8 +124,10 @@ else
     private bool _disposed;
     private int _generation;
 
+    private string OrderText => _shuffled ? "de forma variada" : "pelo maior desconto";
+
     private string UpdatedText => _page.UpdatedAt is { } updated
-        ? $"Atualizado {DealFormat.Ago(updated, DateTimeOffset.UtcNow)}. Primeiro as promoções, ordenadas pelo maior desconto."
+        ? $"Atualizado {DealFormat.Ago(updated, DateTimeOffset.UtcNow)}. Primeiro as promoções, ordenadas {OrderText}."
         : "Ainda sem dados.";
 
     public void Dispose() => _disposed = true;
@@ -129,7 +138,7 @@ else
         _hideOwned = Preferences.HideOwned;
     }
 
-    private CatalogQuery BuildQuery(int skip) => new(_store, _search, _onlySale, _hideOwned, _hideExtras, skip, PageSize);
+    private CatalogQuery BuildQuery(int skip) => new(_store, _search, _onlySale, _hideOwned, _hideExtras, skip, PageSize, _shuffled ? PromotionSort.Random : null, _seed);
 
     private Task SelectStoreAsync(string store)
     {

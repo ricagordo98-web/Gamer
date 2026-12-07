@@ -35,10 +35,12 @@ public class CatalogService(GamerDbContext db, IEnumerable<IStoreScraper> scrape
         HashSet<string> wishlist = (await db.Wishlist.AsNoTracking().Select(i => i.Title).ToListAsync(cancellationToken))
             .Select(TitleMatcher.Normalize).ToHashSet();
 
+        bool random = query.Sort == PromotionSort.Random;
         List<PromotionDto> all = entry.Offers
             .Select((offer, index) => (offer, index))
             .OrderByDescending(x => x.offer.DiscountPercent > 0)
-            .ThenByDescending(x => x.offer.DiscountPercent)
+            .ThenByDescending(x => random ? 0 : x.offer.DiscountPercent)
+            .ThenBy(x => random ? SeededOrder.Key(x.offer.Title, query.Seed) : 0)
             .ThenBy(x => x.index)
             .Select(x => ToItem(x.offer, library, wishlist))
             .ToList();

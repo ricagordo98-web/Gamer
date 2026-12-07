@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Gamer.Contracts.Deals;
@@ -8,102 +9,117 @@ namespace Gamer.Api.Features.Deals.Bundles;
 
 public record HumbleListing(string Title, string Url, string? ImageUrl, string? Blurb, DateTimeOffset? EndsAt);
 
-public static class HumbleBundleParser
+/// <summary>
+/// Reads Humble's bundle pages. The site is a Next.js app: the data lives in the streamed "flight" payload
+/// (<c>self.__next_f.push([1,"..."])</c> scripts), not in a dedicated JSON script tag.
+/// </summary>
+public static partial class HumbleBundleParser
 {
-    private const string GameContentType = "game";
+    private const string GameType = "games";
 
     public static IReadOnlyList<HumbleListing> ParseListing(string html, string baseUrl)
     {
-        using JsonDocument document = JsonDocument.Parse(ScriptJson(html, "landingPage-json-data"));
-        if (!document.RootElement.TryGetProperty("data", out JsonElement data) || !data.TryGetProperty("games", out JsonElement games))
+        string flight = Flight(html);
+        List<HumbleListing> listings = [];
+        foreach (int start in Occurrences(flight, "\"feedItems\":["))
         {
-            return [];
+            using JsonDocument feed = JsonDocument.Parse(Balanced(flight, start + "\"feedItems\":".Length));
+            foreach (JsonElement entry in feed.RootElement.EnumerateArray())
+            {
+                if (!entry.TryGetProperty("value", out JsonElement value) || Text(value, "category") != GameType
+                    || Text(value, "url") is not { } url || !url.StartsWith("/games/", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                string title = WebUtility.HtmlDecode(Text(value, "title") ?? string.Empty);
+                if (title.Length > 0)
+                {
+                    listings.Add(new HumbleListing(title, baseUrl + url.TrimStart('/'), Text(value, "thumbnail"), Text(value, "headline"), Date(Text(value, "endDate"))));
+                }
+            }
         }
 
-        return games.GetProperty("mosaic").EnumerateArray()
-            .SelectMany(section => section.TryGetProperty("products", out JsonElement products) ? products.EnumerateArray() : [])
-            .Where(product => Text(product, "category") == "bundle" && Text(product, "product_url") is not null)
-            .Select(product => new HumbleListing(
-                WebUtility.HtmlDecode(Text(product, "tile_name") ?? Text(product, "tile_short_name") ?? string.Empty),
-                baseUrl + Text(product, "product_url")!.TrimStart('/'),
-                Text(product, "high_res_tile_image") ?? Text(product, "tile_image"),
-                Text(product, "short_marketing_blurb"),
-                Date(Text(product, "end_date|datetime"))))
-            .Where(listing => listing.Title.Length > 0)
-            .DistinctBy(listing => listing.Url)
-            .ToList();
+        return listings.DistinctBy(listing => listing.Url).ToList();
     }
 
     public static StoreBundle? ParseBundle(string html, HumbleListing listing)
     {
-        using JsonDocument document = JsonDocument.Parse(ScriptJson(html, "webpack-bundle-page-data"));
-        JsonElement bundle = document.RootElement.GetProperty("bundleData");
-        JsonElement pricing = bundle.GetProperty("tier_pricing_data");
-        JsonElement display = bundle.GetProperty("tier_display_data");
-        JsonElement itemData = bundle.GetProperty("tier_item_data");
-        string currency = bundle.TryGetProperty("basic_data", out JsonElement basic) ? Text(basic, "currency") ?? "EUR" : "EUR";
+        string flight = Flight(html);
+        int page = flight.IndexOf("\"bundlePage\":{", StringComparison.Ordinal);
+        int marker = page < 0 ? -1 : flight.IndexOf("\"tiers\":[", page, StringComparison.Ordinal);
+        if (marker < 0)
+        {
+            throw new ScrapeException("The page has no bundle tiers; the store layout may have changed.");
+        }
 
-        List<(decimal Price, List<string> Items)> tiers = bundle.GetProperty("tier_order").EnumerateArray()
-            .Select(tier => tier.GetString()!)
-            .Where(id => pricing.TryGetProperty(id, out _) && display.TryGetProperty(id, out _))
-            .Select(id => (Price: TierPrice(pricing.GetProperty(id)), Items: TierItems(display.GetProperty(id))))
-            .Where(tier => tier.Price > 0)
-            .OrderBy(tier => tier.Price)
+        using JsonDocument document = JsonDocument.Parse(Balanced(flight, marker + "\"tiers\":".Length));
+        List<JsonElement> tiers = document.RootElement.EnumerateArray()
+            .Where(tier => Price(tier) > 0 && tier.TryGetProperty("bundleItems", out JsonElement items) && items.ValueKind == JsonValueKind.Array)
+            .OrderBy(Price)
             .ToList();
 
-        Dictionary<string, int> firstTier = [];
+        Dictionary<string, StoreBundleItem> firstSeen = [];
         for (int index = 0; index < tiers.Count; index++)
         {
-            foreach (string name in tiers[index].Items)
+            foreach (JsonElement raw in tiers[index].GetProperty("bundleItems").EnumerateArray())
             {
-                firstTier.TryAdd(name, index);
+                if (Resolve(raw, document.RootElement) is { } item && Text(item, "bundleType") == GameType && Text(item, "title") is { } title)
+                {
+                    firstSeen.TryAdd(Text(item, "key") ?? title, ToItem(item, title, index));
+                }
             }
         }
 
-        List<StoreBundleItem> items = firstTier
-            .Where(pair => itemData.TryGetProperty(pair.Key, out JsonElement item) && Text(item, "item_content_type") == GameContentType)
-            .Select(pair => ToItem(itemData.GetProperty(pair.Key), pair.Value))
-            .OrderBy(item => item.Tier)
-            .ThenByDescending(item => item.Msrp ?? 0)
-            .ToList();
-
+        List<StoreBundleItem> items = firstSeen.Values.OrderBy(item => item.Tier).ThenByDescending(item => item.Msrp ?? 0).ToList();
         if (tiers.Count == 0 || items.Count == 0)
         {
             return null;
         }
 
-        List<BundleTierDto> tierDtos = tiers
-            .Select((tier, index) => new BundleTierDto(tier.Price, items.Count(item => item.Tier <= index)))
-            .ToList();
-
+        string currency = tiers[0].GetProperty("price").TryGetProperty("currencyCode", out JsonElement code) ? code.GetString() ?? "EUR" : "EUR";
+        List<BundleTierDto> tierDtos = tiers.Select((tier, index) => new BundleTierDto(Price(tier), items.Count(item => item.Tier <= index))).ToList();
         return new StoreBundle(listing.Title, listing.Url, listing.ImageUrl, listing.Blurb, listing.EndsAt, currency, BundleKinds.Tiered, tierDtos, items);
     }
 
-    private static StoreBundleItem ToItem(JsonElement item, int tier)
+    // Later tiers list the items they share with an earlier tier as pointers ("$e:...:tiers:0:bundleItems:2").
+    private static JsonElement? Resolve(JsonElement raw, JsonElement tiers)
     {
-        string? image = item.TryGetProperty("resolved_paths", out JsonElement paths) ? Text(paths, "featured_image") : null;
-        decimal? msrp = item.TryGetProperty("msrp_price|money", out JsonElement money) && money.ValueKind == JsonValueKind.Object
-            ? money.GetProperty("amount").GetDecimal()
+        if (raw.ValueKind == JsonValueKind.Object)
+        {
+            return raw;
+        }
+
+        Match match = Pointer().Match(raw.ValueKind == JsonValueKind.String ? raw.GetString() ?? string.Empty : string.Empty);
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        int tier = int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture);
+        int item = int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture);
+        if (tier >= tiers.GetArrayLength() || !tiers[tier].TryGetProperty("bundleItems", out JsonElement items) || item >= items.GetArrayLength())
+        {
+            return null;
+        }
+
+        return items[item].ValueKind == JsonValueKind.Object ? items[item] : null;
+    }
+
+    private static StoreBundleItem ToItem(JsonElement item, string title, int tier)
+    {
+        decimal? msrp = item.TryGetProperty("msrp", out JsonElement money) && money.ValueKind == JsonValueKind.Object
+            && money.TryGetProperty("amount", out JsonElement amount) && amount.TryGetDecimal(out decimal value)
+            ? value
             : null;
-        return new StoreBundleItem(WebUtility.HtmlDecode(Text(item, "human_name") ?? string.Empty), image, msrp, tier);
+        return new StoreBundleItem(WebUtility.HtmlDecode(title), Text(item, "thumbnailImageUrl"), msrp, tier);
     }
 
-    private static decimal TierPrice(JsonElement tier)
-    {
-        decimal price = Amount(tier, "price|money");
-        return price > 0 ? price : Amount(tier, "average_purchase_price|money");
-    }
-
-    private static decimal Amount(JsonElement element, string property) =>
-        element.TryGetProperty(property, out JsonElement money) && money.ValueKind == JsonValueKind.Object
-            ? money.GetProperty("amount").GetDecimal()
+    private static decimal Price(JsonElement tier) =>
+        tier.TryGetProperty("price", out JsonElement money) && money.ValueKind == JsonValueKind.Object
+            && money.TryGetProperty("amount", out JsonElement amount) && amount.TryGetDecimal(out decimal value)
+            ? value
             : 0;
-
-    private static List<string> TierItems(JsonElement tier) =>
-        new[] { "tier_item_machine_names", "bonus_item_machine_names" }
-            .Where(property => tier.TryGetProperty(property, out JsonElement names) && names.ValueKind == JsonValueKind.Array)
-            .SelectMany(property => tier.GetProperty(property).EnumerateArray().Select(name => name.GetString()!))
-            .ToList();
 
     private static string? Text(JsonElement element, string property) =>
         element.TryGetProperty(property, out JsonElement value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
@@ -111,9 +127,79 @@ public static class HumbleBundleParser
     private static DateTimeOffset? Date(string? value) =>
         DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out DateTimeOffset date) ? date : null;
 
-    private static string ScriptJson(string html, string id)
+    // Joins every streamed chunk of the page's Next.js payload into one text.
+    private static string Flight(string html)
     {
-        Match match = Regex.Match(html, $"<script id=\"{Regex.Escape(id)}\" type=\"application/json\">(.*?)</script>", RegexOptions.Singleline);
-        return match.Success ? match.Groups[1].Value : throw new ScrapeException($"The page has no {id} data; the store layout may have changed.");
+        StringBuilder flight = new();
+        foreach (Match chunk in FlightChunk().Matches(html))
+        {
+            try
+            {
+                flight.Append(JsonSerializer.Deserialize<string>($"\"{chunk.Groups[1].Value}\""));
+            }
+            catch (JsonException)
+            {
+            }
+        }
+
+        return flight.Length > 0 ? flight.ToString() : throw new ScrapeException("The page has no Next.js data; the store layout may have changed.");
     }
+
+    private static IEnumerable<int> Occurrences(string text, string value)
+    {
+        for (int index = text.IndexOf(value, StringComparison.Ordinal); index >= 0; index = text.IndexOf(value, index + value.Length, StringComparison.Ordinal))
+        {
+            yield return index;
+        }
+    }
+
+    // The JSON array or object that starts at <paramref name="start"/>, skipping brackets inside strings.
+    private static string Balanced(string text, int start)
+    {
+        int depth = 0;
+        bool inString = false;
+        bool escaped = false;
+        for (int index = start; index < text.Length; index++)
+        {
+            char c = text[index];
+            if (inString)
+            {
+                if (escaped)
+                {
+                    escaped = false;
+                }
+                else if (c == '\\')
+                {
+                    escaped = true;
+                }
+                else if (c == '"')
+                {
+                    inString = false;
+                }
+
+                continue;
+            }
+
+            if (c == '"')
+            {
+                inString = true;
+            }
+            else if (c is '[' or '{')
+            {
+                depth++;
+            }
+            else if (c is ']' or '}' && --depth == 0)
+            {
+                return text[start..(index + 1)];
+            }
+        }
+
+        throw new ScrapeException("The Next.js data is incomplete.");
+    }
+
+    [GeneratedRegex("self\\.__next_f\\.push\\(\\[1,\"((?:[^\"\\\\]|\\\\.)*)\"\\]\\)")]
+    private static partial Regex FlightChunk();
+
+    [GeneratedRegex(@"tiers:(\d+):bundleItems:(\d+)")]
+    private static partial Regex Pointer();
 }

@@ -6,6 +6,7 @@ public static class PromotionSort
     public const string Saving = "saving";
     public const string Price = "price";
     public const string Name = "name";
+    public const string Random = "random";
 }
 
 public record PromotionQuery(
@@ -19,4 +20,5 @@ public record PromotionQuery(
     bool MultiStore = false,
     string? Sort = PromotionSort.Discount,
     int Skip = 0,
-    int Take = 48);
+    int Take = 48,
+    int Seed = 0);

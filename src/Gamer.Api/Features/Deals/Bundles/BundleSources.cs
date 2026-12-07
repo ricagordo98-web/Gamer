@@ -8,7 +8,7 @@ public class HumbleBundleSource(IPageFetcher fetcher) : IBundleSource
 
     public async Task<IReadOnlyList<StoreBundle>> ListAsync(Store store, CancellationToken cancellationToken)
     {
-        string listingHtml = await fetcher.FetchAsync($"{store.BaseUrl}games", null, cancellationToken);
+        string listingHtml = await fetcher.FetchAsync($"{store.BaseUrl}bundles", null, cancellationToken);
         List<StoreBundle> bundles = [];
 
         foreach (HumbleListing listing in HumbleBundleParser.ParseListing(listingHtml, store.BaseUrl))

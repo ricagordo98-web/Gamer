@@ -130,6 +130,11 @@ public class GamerApiClient(HttpClient http) : IGamerApi
             parts.Add($"search={Uri.EscapeDataString(query.Search.Trim())}");
         }
 
+        if (!string.IsNullOrWhiteSpace(query.Sort))
+        {
+            parts.Add($"sort={Uri.EscapeDataString(query.Sort)}&seed={query.Seed}");
+        }
+
         return SendAsync<CatalogPageDto>(() => http.GetAsync($"api/catalog?{string.Join('&', parts)}", cancellationToken), cancellationToken);
     }
 
@@ -178,7 +183,7 @@ public class GamerApiClient(HttpClient http) : IGamerApi
 
         if (!string.IsNullOrWhiteSpace(query.Sort))
         {
-            parts.Add($"sort={Uri.EscapeDataString(query.Sort)}");
+            parts.Add($"sort={Uri.EscapeDataString(query.Sort)}&seed={query.Seed}");
         }
 
         return "?" + string.Join('&', parts);

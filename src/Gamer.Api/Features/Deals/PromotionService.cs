@@ -51,7 +51,7 @@ public class PromotionService(GamerDbContext db, IEnumerable<IStoreScraper> scra
             .OfType<PromotionDto>()
             .Where(item => Matches(item, query));
 
-        List<PromotionDto> ordered = Sort(filtered, query.Sort).ToList();
+        List<PromotionDto> ordered = Sort(filtered, query.Sort, query.Seed).ToList();
         int take = Math.Clamp(query.Take, 1, MaxPageSize);
         List<PromotionDto> page = ordered.Skip(Math.Max(query.Skip, 0)).Take(take).ToList();
 
@@ -158,11 +158,12 @@ public class PromotionService(GamerDbContext db, IEnumerable<IStoreScraper> scra
         return TitleMatcher.Normalize(query.Search).Split(' ', StringSplitOptions.RemoveEmptyEntries).All(title.Contains);
     }
 
-    private static IEnumerable<PromotionDto> Sort(IEnumerable<PromotionDto> items, string? sort) => sort switch
+    private static IEnumerable<PromotionDto> Sort(IEnumerable<PromotionDto> items, string? sort, int seed) => sort switch
     {
         PromotionSort.Saving => items.OrderByDescending(i => i.Saving).ThenByDescending(i => i.Best.DiscountPercent),
         PromotionSort.Price => items.OrderBy(i => i.Best.Price).ThenByDescending(i => i.Best.DiscountPercent),
         PromotionSort.Name => items.OrderBy(i => i.Title, StringComparer.OrdinalIgnoreCase),
+        PromotionSort.Random => items.OrderBy(i => SeededOrder.Key(i.Title, seed)),
         _ => items.OrderByDescending(i => i.Best.DiscountPercent).ThenByDescending(i => i.Saving),
     };
 

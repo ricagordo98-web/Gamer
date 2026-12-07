@@ -129,82 +129,74 @@ public class StoreParsersTests
     }
 
     [Fact]
-    public void GreenManGamingParser_DecodesEmbeddedPayload()
+    public void CheapSharkParser_ReadsDeals_AndSkipsEntriesWithoutPrice()
     {
         const string json = """
-            {"selectedEdition":{"sku":"Castlevania - PC","url":"/games/castlevania-pc/","imageUrl":"https://img.test/c.jpg","rrp":"29,99€","currentPrice":"22,49€","currentPriceInDecimal":22.49,"discountPercentOff":25},"displayName":"Castlevania: Belmont's Curse"}
+            [{"title":"Syberia II","salePrice":"11.69","normalPrice":"12.99","dealID":"abc/+=","thumb":"https://img/s.jpg"},
+             {"title":"Full price","salePrice":"6.99","normalPrice":"6.99","dealID":"d2"},
+             {"title":"No price","dealID":"d3"}]
             """;
-        string payload = Convert.ToBase64String(Encoding.Unicode.GetBytes(json));
-        string html = $"""<ul><li class="ais-Hits-item"><div ng-init="init('{payload}', 1)"></div></li><li class="ais-Hits-item"><div ng-init="init('!!', 1)"></div></li></ul>""";
 
-        IReadOnlyList<StoreOffer> offers = new GreenManGamingParser().Parse(html, CreateStore("Green Man Gaming", "https://www.greenmangaming.com/"));
+        IReadOnlyList<StoreOffer> offers = new CheapSharkParser().Parse(json, CreateStore(ScraperCatalog.Gamesplanet, "https://de.gamesplanet.com/"));
 
-        StoreOffer offer = offers.Should().ContainSingle().Subject;
-        offer.Title.Should().Be("Castlevania: Belmont's Curse");
-        offer.Price.Should().Be(22.49m);
-        offer.OriginalPrice.Should().Be(29.99m);
-        offer.DiscountPercent.Should().Be(25);
-        offer.Url.Should().Be("https://www.greenmangaming.com/games/castlevania-pc/");
-        offer.ImageUrl.Should().Be("https://img.test/c.jpg");
+        offers.Select(o => (o.Title, o.Price, o.OriginalPrice, o.DiscountPercent)).Should().Equal(("Syberia II", 11.69m, 12.99m, 10), ("Full price", 6.99m, 6.99m, 0));
+        offers[0].Url.Should().Be("https://www.cheapshark.com/redirect?dealID=abc%2F%2B%3D");
+        offers[0].Currency.Should().Be("USD");
+        offers[0].ImageUrl.Should().Be("https://img/s.jpg");
     }
 
-    [Fact]
-    public void GreenManGamingParser_NoItems_ThrowsNoResultsException()
+    [Theory]
+    [InlineData(ScraperCatalog.Gamesplanet)]
+    [InlineData(ScraperCatalog.GreenManGaming)]
+    public void ScraperCatalog_BlockedStores_UseCheapShark(string storeName)
     {
-        Action act = () => new GreenManGamingParser().Parse("<html></html>", CreateStore("Green Man Gaming", "https://www.greenmangaming.com/"));
+        IPageFetcher fetcher = new StaticFetcher("""[{"title":"Hades","salePrice":"7.49","normalPrice":"24.99","dealID":"x"}]""");
+        Store store = CreateStore(storeName, "https://example.test/");
+        IStoreScraper scraper = ScraperCatalog.Create(fetcher, fetcher).Single(s => s.StoreName == storeName);
 
-        act.Should().Throw<NoResultsException>();
-    }
+        StoreOffer offer = scraper.ListDealsAsync(store, CancellationToken.None).GetAwaiter().GetResult().Offers.Single();
 
-    [Fact]
-    public void ScraperCatalog_ParsesGamesplanetOfferMarkup()
-    {
-        const string html = """
-            <div class="game_list col-8"><div class="card"><a class="responsive-img" href="/game/re-requiem--7680-1"><img alt="Resident Evil Requiem" src="https://gpstatic.com/a.jpg"></a>
-            <div class="card-body"><h4 class="d-none"><a href="/game/re-requiem--7680-1">Resident Evil Requiem</a></h4>
-            <span class="prices"><span class="price_base"><strike>69,99€</strike></span> <span class="price_saving false">-37%</span> <span class="price_current">43,99€</span></span></div></div></div>
-            """;
-        Store store = CreateStore(ScraperCatalog.Gamesplanet, "https://de.gamesplanet.com/");
-        IPageFetcher fetcher = new StaticFetcher(html);
-        IStoreScraper scraper = ScraperCatalog.Create(fetcher, fetcher).Single(s => s.StoreName == ScraperCatalog.Gamesplanet);
-
-        ScrapeResult result = scraper.ListDealsAsync(store, CancellationToken.None).GetAwaiter().GetResult();
-
-        StoreOffer offer = result.Offers.Should().ContainSingle().Subject;
-        offer.Title.Should().Be("Resident Evil Requiem");
-        offer.Price.Should().Be(43.99m);
-        offer.OriginalPrice.Should().Be(69.99m);
-        offer.Url.Should().Be("https://de.gamesplanet.com/game/re-requiem--7680-1");
-        offer.ImageUrl.Should().Be("https://gpstatic.com/a.jpg");
+        offer.Title.Should().Be("Hades");
+        offer.DiscountPercent.Should().Be(70);
     }
 
     [Fact]
     public void ScraperCatalog_ParsesHumbleMarkup()
     {
-        const string html = """<html><body><pre>{"num_results":2,"results":[{"human_name":"SILENT HILL 2","human_url":"silent-hill-2","standard_carousel_image":"https://hb.imgix.net/s.jpg","full_price":{"currency":"EUR","amount":69.99},"current_price":{"currency":"EUR","amount":27.99},"sale_end":1794420000.0},{"human_name":"Full Price Game","human_url":"full-price","current_price":{"currency":"EUR","amount":9.99},"full_price":{"currency":"EUR","amount":9.99}}]}</pre></body></html>""";
+        const string html = HumbleCards;
         Store store = CreateStore(ScraperCatalog.HumbleBundle, "https://www.humblebundle.com/");
         IPageFetcher fetcher = new StaticFetcher(html);
         IStoreScraper scraper = ScraperCatalog.Create(fetcher, fetcher).Single(s => s.StoreName == ScraperCatalog.HumbleBundle);
 
-        StoreOffer offer = scraper.ListDealsAsync(store, CancellationToken.None).GetAwaiter().GetResult().Offers.Single();
+        StoreOffer offer = scraper.ListDealsAsync(store, CancellationToken.None).GetAwaiter().GetResult().Offers.First();
 
         offer.Title.Should().Be("SILENT HILL 2");
         offer.Price.Should().Be(27.99m);
-        offer.OriginalPrice.Should().Be(69.99m);
+        offer.OriginalPrice.Should().Be(69.98m);
         offer.Url.Should().Be("https://www.humblebundle.com/store/silent-hill-2");
     }
 
     [Fact]
-    public void HumbleSearchParser_ReadsJsonResults_AndKeepsFullPriceItems()
+    public void HumbleStoreParser_ReadsCards_KeepsFullPriceItems_AndSkipsDuplicates()
     {
-        const string json = """{"num_pages":775,"results":[{"human_name":"Hades","human_url":"hades","full_price":{"currency":"EUR","amount":24.99},"current_price":{"currency":"EUR","amount":12.49},"sale_end":1794420000.0},{"human_name":"Celeste","human_url":"celeste","full_price":{"currency":"EUR","amount":19.99},"current_price":{"currency":"EUR","amount":19.99}},{"human_name":"No price","human_url":"x"}]}""";
+        IReadOnlyList<StoreOffer> offers = new HumbleStoreParser().Parse(HumbleCards, CreateStore(ScraperCatalog.HumbleBundle, "https://www.humblebundle.com/"));
 
-        IReadOnlyList<StoreOffer> offers = new HumbleSearchParser().Parse(json, CreateStore(ScraperCatalog.HumbleBundle, "https://www.humblebundle.com/"));
-
-        offers.Select(o => (o.Title, o.Price, o.DiscountPercent)).Should().Equal(("Hades", 12.49m, 50), ("Celeste", 19.99m, 0));
-        offers[0].EndsAt.Should().NotBeNull();
-        offers[0].Url.Should().Be("https://www.humblebundle.com/store/hades");
+        offers.Select(o => (o.Title, o.Price, o.DiscountPercent)).Should().Equal(("SILENT HILL 2", 27.99m, 60), ("Celeste", 19.99m, 0));
+        offers[0].ImageUrl.Should().Be("https://hb-prd.imgix.net/product-media/s.jpg");
     }
+
+    private const string HumbleCards = """
+        <html><body>
+        <div data-testid="product-card"><a data-testid="product-link" href="/store/silent-hill-2"><div data-testid="product-thumbnail"><img src="/_next/image?url=https%3A%2F%2Fhb-prd.imgix.net%2Fproduct-media%2Fs.jpg&amp;w=3840&amp;q=75"></div></a>
+          <div data-testid="product-card-footer"><a data-testid="product-link" href="/store/silent-hill-2"><div>SILENT HILL 2<!-- --> </div></a>
+          <button><div data-testid="product-discount">-60%</div></button>
+          <a data-testid="product-price"><div><div>€27.99</div><span>incl. tax</span></div></a></div></div>
+        <div data-testid="product-card"><a data-testid="product-link" href="/store/silent-hill-2"><div>SILENT HILL 2</div></a><a data-testid="product-price"><div>€27.99</div></a></div>
+        <div data-testid="product-card"><div data-testid="product-card-footer"><a data-testid="product-link" href="/store/celeste"><div>Celeste</div></a>
+          <a data-testid="product-price"><div><div>€19.99</div></div></a></div></div>
+        <div data-testid="product-card"><a data-testid="product-link" href="/store/no-price"><div>No price</div></a></div>
+        </body></html>
+        """;
 
     private sealed class StaticFetcher(string content) : IPageFetcher
     {
