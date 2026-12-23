@@ -14,7 +14,9 @@ public class SuggestionService(GamerDbContext db, SagaService sagas)
 
     public async Task<IReadOnlyList<SuggestionDto>> GetAsync(CancellationToken cancellationToken)
     {
-        List<Game> backlog = await db.Games.AsNoTracking().Include(g => g.Platform).Where(g => g.Status == GameStatus.Backlog).ToListAsync(cancellationToken);
+        List<Game> games = await db.Games.AsNoTracking().Include(g => g.Platform).ToListAsync(cancellationToken);
+        HashSet<string> playedKeys = [.. games.Where(g => g.Status != GameStatus.Backlog).Select(g => GameTitleKey.Create(g.Title))];
+        IEnumerable<Game> backlog = games.Where(g => g.Status == GameStatus.Backlog && !playedKeys.Contains(GameTitleKey.Create(g.Title)));
         List<SteamLibraryItem> steam = await db.SteamLibrary.AsNoTracking().ToListAsync(cancellationToken);
         Dictionary<long, SteamAppInfo> infos = await db.SteamAppInfos.AsNoTracking().ToDictionaryAsync(i => i.AppId, cancellationToken);
 

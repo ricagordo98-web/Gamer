@@ -63,6 +63,11 @@ public static class SuggestionScorer
                 continue;
             }
 
+            if (entry.Completed || entry.Playing)
+            {
+                return null;
+            }
+
             List<SagaEntryDto> earlier = [.. saga.Entries.Where(e => e.Position < entry.Position)];
             if (entry.Dependency != SagaDependency.Independent && earlier.Any(e => !e.Completed))
             {
