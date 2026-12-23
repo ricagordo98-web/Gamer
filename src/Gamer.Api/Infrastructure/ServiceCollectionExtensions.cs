@@ -2,6 +2,7 @@
 using Gamer.Api.Data;
 using Gamer.Api.Features.Cart;
 using Gamer.Api.Features.Auth;
+using Gamer.Api.Features.Backups;
 using Gamer.Api.Features.Deals;
 using Gamer.Api.Features.Deals.Bundles;
 using Gamer.Api.Features.Friends;
@@ -88,6 +89,14 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<PromotionStatusBoard>();
         services.AddSingleton<RefreshCoordinator>();
         return services;
+    }
+
+    public static IServiceCollection AddBackups(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<BackupOptions>(configuration.GetSection(BackupOptions.SectionName));
+        services.AddSingleton<IBackupService, BackupService>();
+        services.AddScoped<DatabaseStartup>();
+        return services.AddHostedService<BackupScheduler>();
     }
 
     public static IServiceCollection AddPriceRefresh(this IServiceCollection services, IConfiguration configuration) =>

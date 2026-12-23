@@ -9,6 +9,7 @@ builder.RootComponents.Add<GamerApp>("#app");
 builder.RootComponents.Add<HeadOutlet>("head::after");
 
 builder.Services.AddSingleton<IKeyValueStore, LocalStorageKeyValueStore>();
+builder.Services.AddSingleton<IFileSaver, BrowserFileSaver>();
 builder.Services.AddGamerUi(builder.HostEnvironment.BaseAddress);
 
 await builder.Build().RunAsync();

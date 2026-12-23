@@ -1,4 +1,5 @@
 ﻿using Gamer.Contracts.Auth;
+using Gamer.Contracts.Backups;
 using Gamer.Contracts.Deals;
 using Gamer.Contracts.Friends;
 using Gamer.Contracts.Games;
@@ -59,5 +60,9 @@ public interface IGamerApi
     Task<FriendsDto> GetFriendsAsync(bool refresh, CancellationToken cancellationToken);
     Task<IReadOnlyList<SagaDto>> GetSagasAsync(CancellationToken cancellationToken);
     Task<IReadOnlyList<SuggestionDto>> GetSuggestionsAsync(CancellationToken cancellationToken);
+    Task<BackupListDto> GetBackupsAsync(CancellationToken cancellationToken);
+    Task<BackupListDto> CreateBackupAsync(CancellationToken cancellationToken);
+    Task<byte[]> DownloadBackupAsync(string id, CancellationToken cancellationToken);
+    Task RestoreBackupAsync(string id, CancellationToken cancellationToken);
     Task<bool> PingAsync(CancellationToken cancellationToken);
 }

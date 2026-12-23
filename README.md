@@ -71,6 +71,14 @@ Gera `Release/` com `Api/` (API + web), `App/` (app Windows), `Gamer.bat` e `gam
 - A ligação é HTTP, sem cifra: usa-a só na rede de casa e não abras a porta 5199 à internet.
 - `ConnectionStrings:Gamer`: caminho do SQLite, relativo à pasta da API.
 
+## Cópias de segurança
+
+- A API copia a base de dados uma vez por dia (e ao arrancar, se a última tiver mais de 24 h), antes de aplicar migrações e antes de restaurar. Se a cópia antes de uma migração falhar, a API não arranca e o erro fica em `data/startup-error.log`.
+- Ficam em `%LOCALAPPDATA%\Gamer\Backups` (em builds Debug, `Gamer-Debug`). Muda a pasta em `Backups:Directory`, por exemplo para o OneDrive: por omissão ficam no mesmo disco e não protegem contra uma avaria.
+- Guardam-se as 10 mais recentes (automáticas e manuais) e as 5 últimas de segurança (antes de atualizar ou restaurar).
+- Definições → Cópias de segurança: criar, descarregar e restaurar. As cópias incluem as API keys da Steam e do IsThereAnyDeal; não as partilhes.
+- Não copies só o `gamer.db` à mão: pode haver dados ainda no `gamer.db-wal`.
+
 ## Usar no telemóvel
 
 1. Garante que o PC e o telemóvel estão na mesma rede e que a Firewall do Windows permite a porta 5199 (a primeira execução da API pede autorização).
