@@ -17,6 +17,9 @@ public class GamerApiClient(HttpClient http) : IGamerApi
     public Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken) =>
         SendAsync<LoginResponse>(() => http.PostAsJsonAsync("api/auth/login", request, cancellationToken), cancellationToken);
 
+    public Task<LoginResponse> ChangePasswordAsync(ChangePasswordRequest request, CancellationToken cancellationToken) =>
+        SendAsync<LoginResponse>(() => http.PutAsJsonAsync("api/auth/password", request, cancellationToken), cancellationToken);
+
     public async Task<IReadOnlyList<GameDto>> GetGamesAsync(CancellationToken cancellationToken) =>
         await SendAsync<List<GameDto>>(() => http.GetAsync("api/games", cancellationToken), cancellationToken);
 

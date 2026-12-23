@@ -46,6 +46,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = CreateContentTypeProvider() });
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 app.MapGet("/health", () => Results.Ok());
 app.MapAuthEndpoints();

@@ -65,7 +65,10 @@ Gera `Release/` com `Api/` (API + web), `App/` (app Windows), `Gamer.bat` e `gam
 ## Configuração (`Release/Api/appsettings.json`)
 
 - `Urls`: `http://0.0.0.0:5199` (acessível na rede local, necessário para o telemóvel).
-- `Auth:Username` / `Auth:Password`: **muda a palavra-passe por omissão** (`ricardo` / `gamer`). `Auth:JwtKey` deve ter 32+ caracteres; muda-a também.
+- `Auth:Username` / `Auth:Password`: utilizador e palavra-passe **inicial** (`ricardo` / `gamer`). Enquanto for `gamer`, só dá para entrar no PC onde corre a API e a app obriga a escolher outra. Depois muda-se em Definições.
+- `Auth:MaxAttemptsPerMinute`: tentativas de login por minuto e por dispositivo (5 por omissão).
+- `data/auth.json`: criado no primeiro arranque com o hash da palavra-passe e a chave das sessões. **Esqueceste-te da palavra-passe?** Fecha o Gamer, apaga este ficheiro e volta a entrar no PC com a inicial.
+- A ligação é HTTP, sem cifra: usa-a só na rede de casa e não abras a porta 5199 à internet.
 - `ConnectionStrings:Gamer`: caminho do SQLite, relativo à pasta da API.
 
 ## Usar no telemóvel

@@ -13,6 +13,7 @@ namespace Gamer.Ui.Services;
 public interface IGamerApi
 {
     Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken);
+    Task<LoginResponse> ChangePasswordAsync(ChangePasswordRequest request, CancellationToken cancellationToken);
     Task<IReadOnlyList<GameDto>> GetGamesAsync(CancellationToken cancellationToken);
     Task<IReadOnlyList<PlatformDto>> GetPlatformsAsync(CancellationToken cancellationToken);
     Task<GameDto> CreateGameAsync(GameRequest request, CancellationToken cancellationToken);
