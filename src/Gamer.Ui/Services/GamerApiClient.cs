@@ -1,6 +1,7 @@
 ﻿using System.Net.Http.Json;
 using System.Text.Json;
 using Gamer.Contracts.Auth;
+using Gamer.Contracts.Backups;
 using Gamer.Contracts.Deals;
 using Gamer.Contracts.Friends;
 using Gamer.Contracts.Games;
@@ -16,6 +17,9 @@ public class GamerApiClient(HttpClient http) : IGamerApi
 {
     public Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken cancellationToken) =>
         SendAsync<LoginResponse>(() => http.PostAsJsonAsync("api/auth/login", request, cancellationToken), cancellationToken);
+
+    public Task<LoginResponse> ChangePasswordAsync(ChangePasswordRequest request, CancellationToken cancellationToken) =>
+        SendAsync<LoginResponse>(() => http.PutAsJsonAsync("api/auth/password", request, cancellationToken), cancellationToken);
 
     public async Task<IReadOnlyList<GameDto>> GetGamesAsync(CancellationToken cancellationToken) =>
         await SendAsync<List<GameDto>>(() => http.GetAsync("api/games", cancellationToken), cancellationToken);
@@ -215,6 +219,21 @@ public class GamerApiClient(HttpClient http) : IGamerApi
 
     public async Task<IReadOnlyList<SuggestionDto>> GetSuggestionsAsync(CancellationToken cancellationToken) =>
         await SendAsync<List<SuggestionDto>>(() => http.GetAsync("api/suggestions", cancellationToken), cancellationToken);
+
+    public Task<BackupListDto> GetBackupsAsync(CancellationToken cancellationToken) =>
+        SendAsync<BackupListDto>(() => http.GetAsync("api/backups", cancellationToken), cancellationToken);
+
+    public Task<BackupListDto> CreateBackupAsync(CancellationToken cancellationToken) =>
+        SendAsync<BackupListDto>(() => http.PostAsync("api/backups", null, cancellationToken), cancellationToken);
+
+    public async Task<byte[]> DownloadBackupAsync(string id, CancellationToken cancellationToken)
+    {
+        using HttpResponseMessage response = await SendCoreAsync(() => http.GetAsync($"api/backups/{Uri.EscapeDataString(id)}/file", cancellationToken), cancellationToken);
+        return await response.Content.ReadAsByteArrayAsync(cancellationToken);
+    }
+
+    public async Task RestoreBackupAsync(string id, CancellationToken cancellationToken) =>
+        await SendAsync(() => http.PostAsync($"api/backups/{Uri.EscapeDataString(id)}/restore", null, cancellationToken), cancellationToken);
 
     public async Task<bool> PingAsync(CancellationToken cancellationToken)
     {

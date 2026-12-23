@@ -23,7 +23,7 @@ for /l %%i in (1,1,60) do (
     ping -n 2 127.0.0.1 >nul
 )
 
-echo The Gamer API did not start. Check the Api folder.
+echo The Gamer API did not start. See Api\data\startup-error.log for details.
 pause
 exit /b 1
 

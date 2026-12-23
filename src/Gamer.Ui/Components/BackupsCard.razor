@@ -1,0 +1,202 @@
+@inject IGamerApi Api
+@inject IFileSaver Files
+@inject GameLibrary Library
+@inject CartState Cart
+@inject ToastService Toasts
+@inject NavigationManager Navigation
+@inject TimeProvider Clock
+
+<section class="card form">
+    <h3>Cópias de segurança</h3>
+    <p class="muted">O Gamer guarda uma cópia da tua biblioteca por dia, e outra antes de cada atualização da app.</p>
+
+    @if (_loadError is not null)
+    {
+        <div class="form-error" role="alert">@_loadError</div>
+        <button class="btn" @onclick="LoadAsync">Tentar de novo</button>
+    }
+    else if (_backups is null)
+    {
+        <p class="muted">A carregar…</p>
+    }
+    else
+    {
+        <div class="backup-summary">
+            <span class="backup-badge @(Latest is null ? "off" : string.Empty)"><Icon Name="@(Latest is null ? "clock" : "check")" Size="22" /></span>
+            <div>
+                <strong>@(Latest is null ? "Ainda não há cópias" : $"Última cópia: {When(Latest).ToLowerInvariant()}")</strong>
+                <span class="muted">@(Latest is null ? "Cria a primeira agora." : $"{_backups.Items.Count} guardadas em {_backups.Folder}")</span>
+            </div>
+            <button class="btn btn-primary" @onclick="CreateAsync" disabled="@IsBusy">@(_creating ? "A criar…" : "Criar agora")</button>
+        </div>
+
+        @if (_backups.Items.Count > 0)
+        {
+            <ul class="backup-list">
+                @foreach (BackupDto backup in _showAll ? _backups.Items : _backups.Items.Take(CollapsedCount))
+                {
+                    <li @key="backup.Id" class="backup-row">
+                        <div class="backup-info">
+                            <strong>@When(backup)</strong>
+                            <span class="muted">@BackupFormat.Label(backup.Kind) · @(backup.Games is { } games ? BackupFormat.Games(games) : "Danificada") · @BackupFormat.Size(backup.SizeBytes)</span>
+                        </div>
+                        <button class="icon-btn" title="Descarregar" aria-label="Descarregar a cópia de @When(backup)" @onclick="() => DownloadAsync(backup)" disabled="@IsBusy"><Icon Name="download" /></button>
+                        <button class="btn" @onclick="() => _confirming = backup" disabled="@(IsBusy || backup.Games is null)">Restaurar</button>
+                    </li>
+                }
+            </ul>
+
+            @if (_backups.Items.Count > CollapsedCount)
+            {
+                <button class="btn" @onclick="() => _showAll = !_showAll">@(_showAll ? "Ver menos" : $"Ver todas ({_backups.Items.Count})")</button>
+            }
+        }
+    }
+</section>
+
+@if (_confirming is { Games: { } backupGames } chosen && _backups is not null)
+{
+    <div class="overlay" @onclick="Cancel">
+        <div class="sheet" role="dialog" aria-modal="true" aria-label="Restaurar cópia" @onclick:stopPropagation="true">
+            <div class="sheet-header">
+                <h2>Restaurar esta cópia?</h2>
+                <button type="button" class="icon-btn" @onclick="Cancel" aria-label="Fechar" disabled="@_restoring"><Icon Name="x" /></button>
+            </div>
+            <div class="form">
+                <div class="backup-compare">
+                    <div><span class="muted">Agora</span><strong>@BackupFormat.Games(_backups.CurrentGames)</strong></div>
+                    <span aria-hidden="true">→</span>
+                    <div><span class="muted">@When(chosen)</span><strong>@BackupFormat.Games(backupGames)</strong></div>
+                </div>
+                <p>
+                    Tudo o que mudaste desde então volta atrás, incluindo carrinho, wishlist e definições da Steam e das lojas.
+                    @if (chosen.ChangedGames > 0)
+                    {
+                        <strong>Perdes as alterações em @BackupFormat.Games(chosen.ChangedGames).</strong>
+                    }
+                </p>
+                <p class="muted">Antes de restaurar, guardo o estado atual. Se te arrependeres, restauras essa cópia. A palavra-passe não muda.</p>
+                @if (_restoreError is not null)
+                {
+                    <div class="form-error" role="alert">@_restoreError</div>
+                }
+                <div class="sheet-actions">
+                    <button type="button" class="btn btn-primary" @onclick="() => RestoreAsync(chosen)" disabled="@_restoring">@(_restoring ? "A restaurar…" : "Restaurar")</button>
+                    <button type="button" class="btn" @onclick="Cancel" disabled="@_restoring">Cancelar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private const int CollapsedCount = 3;
+
+    private BackupListDto? _backups;
+    private BackupDto? _confirming;
+    private string? _loadError;
+    private string? _restoreError;
+    private bool _creating;
+    private bool _downloading;
+    private bool _restoring;
+    private bool _showAll;
+
+    private bool IsBusy => _creating || _downloading || _restoring;
+
+    private BackupDto? Latest => _backups?.Items.FirstOrDefault();
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private string When(BackupDto backup) => BackupFormat.When(backup.CreatedAt, Clock.GetUtcNow());
+
+    private void Cancel()
+    {
+        if (!_restoring)
+        {
+            _confirming = null;
+            _restoreError = null;
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _loadError = null;
+        try
+        {
+            _backups = await Api.GetBackupsAsync(CancellationToken.None);
+        }
+        catch (ApiException exception)
+        {
+            _loadError = exception.Message;
+        }
+    }
+
+    private async Task CreateAsync()
+    {
+        _creating = true;
+        try
+        {
+            _backups = await Api.CreateBackupAsync(CancellationToken.None);
+            Toasts.Success("Cópia criada.");
+        }
+        catch (ApiException exception)
+        {
+            Toasts.Error(exception.Message);
+        }
+        finally
+        {
+            _creating = false;
+        }
+    }
+
+    private async Task DownloadAsync(BackupDto backup)
+    {
+        _downloading = true;
+        try
+        {
+            await Files.SaveAsync(backup.Id, await Api.DownloadBackupAsync(backup.Id, CancellationToken.None));
+            Toasts.Success("Cópia descarregada.");
+        }
+        catch (Exception exception) when (exception is ApiException or IOException or UnauthorizedAccessException)
+        {
+            Toasts.Error(exception.Message);
+        }
+        finally
+        {
+            _downloading = false;
+        }
+    }
+
+    private async Task RestoreAsync(BackupDto backup)
+    {
+        _restoring = true;
+        _restoreError = null;
+        try
+        {
+            await Api.RestoreBackupAsync(backup.Id, CancellationToken.None);
+        }
+        catch (ApiException exception)
+        {
+            _restoreError = exception.Message;
+            return;
+        }
+        finally
+        {
+            _restoring = false;
+        }
+
+        _confirming = null;
+        Toasts.Success($"Biblioteca restaurada: {When(backup).ToLowerInvariant()}.");
+        await Library.ReloadAsync(CancellationToken.None);
+        try
+        {
+            await Cart.LoadAsync(CancellationToken.None);
+        }
+        catch (ApiException exception)
+        {
+            Toasts.Error(exception.Message);
+        }
+
+        Navigation.NavigateTo(string.Empty);
+    }
+}

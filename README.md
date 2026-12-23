@@ -65,8 +65,19 @@ Gera `Release/` com `Api/` (API + web), `App/` (app Windows), `Gamer.bat` e `gam
 ## Configuração (`Release/Api/appsettings.json`)
 
 - `Urls`: `http://0.0.0.0:5199` (acessível na rede local, necessário para o telemóvel).
-- `Auth:Username` / `Auth:Password`: **muda a palavra-passe por omissão** (`ricardo` / `gamer`). `Auth:JwtKey` deve ter 32+ caracteres; muda-a também.
+- `Auth:Username` / `Auth:Password`: utilizador e palavra-passe **inicial** (`ricardo` / `gamer`). Enquanto for `gamer`, só dá para entrar no PC onde corre a API e a app obriga a escolher outra. Depois muda-se em Definições.
+- `Auth:MaxAttemptsPerMinute`: tentativas de login por minuto e por dispositivo (5 por omissão).
+- `data/auth.json`: criado no primeiro arranque com o hash da palavra-passe e a chave das sessões. **Esqueceste-te da palavra-passe?** Fecha o Gamer, apaga este ficheiro e volta a entrar no PC com a inicial.
+- A ligação é HTTP, sem cifra: usa-a só na rede de casa e não abras a porta 5199 à internet.
 - `ConnectionStrings:Gamer`: caminho do SQLite, relativo à pasta da API.
+
+## Cópias de segurança
+
+- A API copia a base de dados uma vez por dia (e ao arrancar, se a última tiver mais de 24 h), antes de aplicar migrações e antes de restaurar. Se a cópia antes de uma migração falhar, a API não arranca e o erro fica em `data/startup-error.log`.
+- Ficam em `%LOCALAPPDATA%\Gamer\Backups` (em builds Debug, `Gamer-Debug`). Muda a pasta em `Backups:Directory`, por exemplo para o OneDrive: por omissão ficam no mesmo disco e não protegem contra uma avaria.
+- Guardam-se as 10 mais recentes (automáticas e manuais) e as 5 últimas de segurança (antes de atualizar ou restaurar).
+- Definições → Cópias de segurança: criar, descarregar e restaurar. As cópias incluem as API keys da Steam e do IsThereAnyDeal; não as partilhes.
+- Não copies só o `gamer.db` à mão: pode haver dados ainda no `gamer.db-wal`.
 
 ## Usar no telemóvel
 

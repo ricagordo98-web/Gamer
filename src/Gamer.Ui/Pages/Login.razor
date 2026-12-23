@@ -1,4 +1,5 @@
 ﻿@page "/login"
+@using Gamer.Contracts.Auth
 @layout Layout.LoginLayout
 @inject IGamerApi Api
 @inject AuthSession Session
@@ -7,31 +8,40 @@
 
 <div class="login card">
     <Logo Size="84" />
-    <h1>Gamer</h1>
-    <p class="muted">O teu backlog de jogos, sempre contigo.</p>
+    @if (_choosingPassword)
+    {
+        <h1>Escolhe a tua palavra-passe</h1>
+        <p class="muted">É a primeira vez que entras. Troca a palavra-passe inicial por uma só tua: é a que vais usar em todos os dispositivos.</p>
+        <PasswordForm KnownPassword="@_password" SubmitText="Guardar e entrar" OnChanged="EnterAsync" />
+    }
+    else
+    {
+        <h1>Gamer</h1>
+        <p class="muted">O teu backlog de jogos, sempre contigo.</p>
 
-    <form @onsubmit="LoginAsync" class="form">
-        <label class="field">
-            <span>Utilizador</span>
-            <input class="input" @bind="_username" autocomplete="username" autocapitalize="none" />
-        </label>
-        <label class="field">
-            <span>Palavra-passe</span>
-            <input class="input" type="password" @bind="_password" autocomplete="current-password" />
-        </label>
+        <form @onsubmit="LoginAsync" class="form">
+            <label class="field">
+                <span>Utilizador</span>
+                <input class="input" @bind="_username" autocomplete="username" autocapitalize="none" />
+            </label>
+            <label class="field">
+                <span>Palavra-passe</span>
+                <input class="input" type="password" @bind="_password" autocomplete="current-password" />
+            </label>
 
-        <details class="server" open="@_showServer">
-            <summary>Servidor</summary>
-            <input class="input" @bind="_serverUrl" placeholder="http://192.168.1.10:5199" autocapitalize="none" />
-        </details>
+            <details class="server" open="@_showServer">
+                <summary>Servidor</summary>
+                <input class="input" @bind="_serverUrl" placeholder="http://192.168.1.10:5199" autocapitalize="none" />
+            </details>
 
-        @if (_error is not null)
-        {
-            <div class="form-error">@_error</div>
-        }
+            @if (_error is not null)
+            {
+                <div class="form-error">@_error</div>
+            }
 
-        <button type="submit" class="btn btn-primary btn-block" disabled="@_busy">@(_busy ? "A entrar…" : "Entrar")</button>
-    </form>
+            <button type="submit" class="btn btn-primary btn-block" disabled="@_busy">@(_busy ? "A entrar…" : "Entrar")</button>
+        </form>
+    }
 </div>
 
 @code {
@@ -41,6 +51,7 @@
     private string? _error;
     private bool _busy;
     private bool _showServer;
+    private bool _choosingPassword;
 
     protected override async Task OnInitializedAsync()
     {
@@ -67,9 +78,14 @@
         _busy = true;
         try
         {
-            Gamer.Contracts.Auth.LoginResponse login = await Api.LoginAsync(new Gamer.Contracts.Auth.LoginRequest(_username, _password), CancellationToken.None);
-            await Session.SignInAsync(login);
-            Navigation.NavigateTo(string.Empty);
+            LoginResponse login = await Api.LoginAsync(new LoginRequest(_username, _password), CancellationToken.None);
+            if (login.MustChangePassword)
+            {
+                _choosingPassword = true;
+                return;
+            }
+
+            await EnterAsync(login);
         }
         catch (ApiException exception)
         {
@@ -80,5 +96,11 @@
         {
             _busy = false;
         }
+    }
+
+    private async Task EnterAsync(LoginResponse login)
+    {
+        await Session.SignInAsync(login);
+        Navigation.NavigateTo(string.Empty);
     }
 }

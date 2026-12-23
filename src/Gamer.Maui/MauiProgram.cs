@@ -17,6 +17,7 @@ public static class MauiProgram
 
         builder.Services.AddMauiBlazorWebView();
         builder.Services.AddSingleton<IKeyValueStore, PreferencesKeyValueStore>();
+        builder.Services.AddSingleton<IFileSaver, DeviceFileSaver>();
 #if WINDOWS
         builder.Services.AddSingleton<ISystemNotifier, WinUI.WindowsSystemNotifier>();
 #endif

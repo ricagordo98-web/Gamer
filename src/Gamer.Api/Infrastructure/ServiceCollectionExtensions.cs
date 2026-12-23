@@ -1,8 +1,8 @@
-﻿using System.Text;
-using FluentValidation;
+﻿using FluentValidation;
 using Gamer.Api.Data;
 using Gamer.Api.Features.Cart;
 using Gamer.Api.Features.Auth;
+using Gamer.Api.Features.Backups;
 using Gamer.Api.Features.Deals;
 using Gamer.Api.Features.Deals.Bundles;
 using Gamer.Api.Features.Friends;
@@ -25,10 +25,11 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddGamerData(this IServiceCollection services, IConfiguration configuration)
     {
-        string connectionString = ResolveConnectionString(configuration.GetConnectionString("Gamer")
+        SqliteConnectionStringBuilder connection = ResolveConnectionString(configuration.GetConnectionString("Gamer")
             ?? throw new InvalidOperationException("Connection string \"Gamer\" is missing."));
 
-        return services.AddDbContext<GamerDbContext>(options => options.UseSqlite(connectionString));
+        services.AddSingleton(new DatabaseFile(connection.DataSource));
+        return services.AddDbContext<GamerDbContext>(options => options.UseSqlite(connection.ToString()));
     }
 
     public static IServiceCollection AddGamerFeatures(this IServiceCollection services)
@@ -37,7 +38,6 @@ public static class ServiceCollectionExtensions
         services.AddValidatorsFromAssemblyContaining<GameRequestValidator>();
         services.AddScoped<IGameService, GameService>();
         services.AddScoped<IExcelImporter, ExcelImporter>();
-        services.AddSingleton<ITokenService, TokenService>();
         services.AddScoped<ISteamSettingsService, SteamSettingsService>();
         services.AddScoped<SteamSyncService>();
         services.AddSingleton<IEnumerable<ILibraryScanner>>(provider =>
@@ -91,6 +91,14 @@ public static class ServiceCollectionExtensions
         return services;
     }
 
+    public static IServiceCollection AddBackups(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<BackupOptions>(configuration.GetSection(BackupOptions.SectionName));
+        services.AddSingleton<IBackupService, BackupService>();
+        services.AddScoped<DatabaseStartup>();
+        return services.AddHostedService<BackupScheduler>();
+    }
+
     public static IServiceCollection AddPriceRefresh(this IServiceCollection services, IConfiguration configuration) =>
         configuration.GetValue("Deals:BackgroundRefresh", true) ? services.AddHostedService<PriceRefreshService>() : services;
 
@@ -103,26 +111,29 @@ public static class ServiceCollectionExtensions
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
-            .Configure<IOptions<AuthOptions>>((jwt, auth) =>
+            .Configure<IOptions<AuthOptions>, ICredentialStore>((jwt, auth, credentials) =>
             {
                 jwt.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidIssuer = auth.Value.Issuer,
                     ValidAudience = auth.Value.Issuer,
-                    IssuerSigningKey = TokenService.CreateKey(auth.Value.JwtKey),
+                    IssuerSigningKeyResolver = (_, _, _, _) => [credentials.SigningKey],
                 };
             });
 
+        services.AddSingleton<ICredentialStore, CredentialStore>();
+        services.AddSingleton<IAuthService, AuthService>();
+        services.AddAuthRateLimit();
         services.AddAuthorization();
         return services;
     }
 
-    private static string ResolveConnectionString(string connectionString)
+    private static SqliteConnectionStringBuilder ResolveConnectionString(string connectionString)
     {
         SqliteConnectionStringBuilder builder = new(connectionString);
         string absolutePath = Path.GetFullPath(builder.DataSource, AppContext.BaseDirectory);
         Directory.CreateDirectory(Path.GetDirectoryName(absolutePath)!);
         builder.DataSource = absolutePath;
-        return builder.ToString();
+        return builder;
     }
 }

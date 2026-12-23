@@ -1,4 +1,5 @@
 ﻿@page "/settings"
+@using Gamer.Contracts.Auth
 @inject IGamerApi Api
 @inject AuthSession Session
 @inject ServerSettings Server
@@ -48,6 +49,8 @@
         <button class="btn btn-primary" @onclick="SaveServerAsync">Guardar</button>
     </div>
 </section>
+
+<BackupsCard />
 
 <section class="card form">
     <h3>Importar do Excel</h3>
@@ -103,6 +106,12 @@
 </section>
 
 <section class="card form">
+    <h3>Palavra-passe</h3>
+    <p class="muted">É a mesma em todos os dispositivos. Ao mudá-la, a sessão termina nos outros e tens de voltar a entrar neles.</p>
+    <PasswordForm OnChanged="OnPasswordChangedAsync" />
+</section>
+
+<section class="card form">
     <h3>Sessão</h3>
     <button class="btn btn-danger" @onclick="Session.SignOutAsync"><Icon Name="logout" Size="18" /> Terminar sessão</button>
 </section>
@@ -128,6 +137,12 @@
         public string Name { get; } = store.Name;
         public string BaseUrl { get; set; } = store.BaseUrl;
         public bool IsEnabled { get; set; } = store.IsEnabled;
+    }
+
+    private async Task OnPasswordChangedAsync(LoginResponse session)
+    {
+        await Session.SignInAsync(session);
+        Toasts.Success("Palavra-passe mudada.");
     }
 
     private Task OnMaxPlayingChanged(ChangeEventArgs args) =>
