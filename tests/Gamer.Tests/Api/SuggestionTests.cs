@@ -1,5 +1,9 @@
 using FluentAssertions;
+using Gamer.Api.Data;
+using Gamer.Api.Domain;
+using Gamer.Api.Features.Sagas;
 using Gamer.Api.Features.Suggestions;
+using Gamer.Contracts.Games;
 using Gamer.Contracts.Sagas;
 using Gamer.Contracts.Suggestions;
 
@@ -52,4 +56,49 @@ public class SuggestionTests
     [Fact]
     public void Rank_ReturnsOnlyTheRequestedCount() =>
         SuggestionScorer.Rank(Enumerable.Range(1, 6).Select(i => Candidate(i, $"Game {i}", deck: true)), [], 3).Should().HaveCount(3);
+
+    [Theory]
+    [InlineData(GameStatus.Completed)]
+    [InlineData(GameStatus.Playing)]
+    public async Task Get_SameGamePlayedOnAnotherPlatform_IsNotSuggested(GameStatus playedStatus)
+    {
+        IReadOnlyList<SuggestionDto> result = await GetAsync("Area 51", "Area 51 (Europe)", playedStatus);
+
+        result.Select(s => s.Title).Should().Equal("Other");
+    }
+
+    [Theory]
+    [InlineData(GameStatus.Completed)]
+    [InlineData(GameStatus.Playing)]
+    public async Task Get_SagaGamePlayedUnderAnotherName_IsNotSuggested(GameStatus playedStatus)
+    {
+        IReadOnlyList<SuggestionDto> result = await GetAsync("Resident Evil 7 Biohazard", "Resident Evil 7", playedStatus);
+
+        result.Select(s => s.Title).Should().Equal("Other");
+    }
+
+    [Fact]
+    public async Task Get_SameGameUnplayedOnAnotherPlatform_IsStillSuggested()
+    {
+        IReadOnlyList<SuggestionDto> result = await GetAsync("Area 51", "Area 51", GameStatus.Backlog);
+
+        result.Select(s => s.Title).Should().Equal("Area 51", "Other");
+    }
+
+    private static async Task<IReadOnlyList<SuggestionDto>> GetAsync(string backlogTitle, string otherPlatformTitle, GameStatus otherPlatformStatus)
+    {
+        using TestDatabase database = new();
+        await using GamerDbContext db = database.CreateContext();
+        db.Platforms.AddRange(
+            new Platform { Id = 900, Name = "First", Family = "PC", Format = PlatformFormat.Digital },
+            new Platform { Id = 901, Name = "Second", Family = "PC", Format = PlatformFormat.Digital });
+        db.Games.AddRange(
+            new Game { Title = backlogTitle, PlatformId = 900, OnDeck = true },
+            new Game { Title = "Other", PlatformId = 900, OnDeck = true },
+            new Game { Title = otherPlatformTitle, PlatformId = 901, Status = otherPlatformStatus });
+        await db.SaveChangesAsync();
+        await SagaSeeder.SeedAsync(db, CancellationToken.None);
+
+        return await new SuggestionService(db, new SagaService(db)).GetAsync(CancellationToken.None);
+    }
 }
